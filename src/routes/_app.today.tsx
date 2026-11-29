@@ -10,7 +10,7 @@ import { START_WEIGHT_TOLERANCE_KG } from "@/lib/pushProgression";
 import { WarmupReferenceFields } from "@/components/WarmupReferenceFields";
 import { matchesWarmupLoad } from "@/lib/warmupReference";
 import { SessionFeedbackRow } from "@/components/SessionFeedbackRow";
-import { isReadinessLift, lookupBaseline } from "@/lib/eakoefficient";
+import { lookupBaseline } from "@/lib/eakoefficient";
 import { fetchPlannedLightDates } from "@/lib/plannedLightDays";
 import { canAddExtraSet } from "@/lib/blockVolume";
 import { moveSessionLogs } from "@/lib/calendar";
@@ -46,14 +46,7 @@ import {
   SheetFooter,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import {
-  dailyE1RM,
-  eaKoefficient,
-  readinessFromEAk,
-  readinessAction,
-  readinessClasses,
-  volumeQualityClasses,
-  volumeQualityLabel,
+import {       
   processLogs,
 } from "@/lib/eakoefficient";
 import { cn } from "@/lib/utils";
@@ -62,6 +55,9 @@ import { EnduranceTodayCard } from "@/components/EnduranceTodayCard";
 import { ReturnToLoadCard } from "@/components/ReturnToLoadCard";
 import { AddExtraExerciseInline } from "@/components/AddExtraExerciseInline";
 import { plannedSessionDate } from "@/lib/planned-session-dates";
+import { exerciseLabel, variationLabel, athleteNote } from "@/lib/exerciseNames";
+import { insertLogsOrQueue, pendingLogs, flushPendingLogs } from "@/lib/offlineLogs";
+import { sv } from "date-fns/locale";
 
 export const Route = createFileRoute("/_app/today")({
   head: () => ({
@@ -149,6 +145,7 @@ interface LogRow {
 function TodayPage() {
   const { user } = useAuth();
   const userId = user!.id;
+  const queryClient = useQueryClient();
   const today = useMemo(() => new Date(), []);
   const todayStr = format(today, "yyyy-MM-dd");
 
@@ -170,7 +167,7 @@ function TodayPage() {
   });
 
   // 2. Fetch the active published week (for default-scheduled sessions today
-  //    and the "Or start one of your week's sessions today" list).
+  //    and the "Eller kör ett av veckans pass i dag" list).
   const planQuery = useQuery({
     queryKey: ["athlete-plan", userId, todayStr],
     queryFn: async (): Promise<WeekPlan | null> => {
@@ -305,9 +302,29 @@ function TodayPage() {
         .eq("date", todayStr)
         .order("created_at", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as LogRow[];
+      const queued = pendingLogs(userId, todayStr).map((r) => ({ lengthened_partials: false, to_failure: false, is_warmup_reference: false, is_technique: false, rpe: null, rir: null, variation: null, comment: null, planned_exercise_id: null, ...r, id: `pending-${r._pid}`, created_at: r._at } as unknown as LogRow));
+      return [...((data ?? []) as LogRow[]), ...queued];
     },
   });
+
+  // Offline sets: send them when the connection returns and refresh today's list.
+  const [pendingCount, setPendingCount] = useState(0);
+  useEffect(() => {
+    const refresh = () => setPendingCount(pendingLogs(userId).length);
+    const flush = async () => {
+      if (pendingLogs(userId).length === 0) return refresh();
+      const { sent, dropped } = await flushPendingLogs();
+      if (sent) toast.success(`${sent} set som sparades utan täckning är nu skickade.`);
+      if (dropped) toast.error(`${dropped} set kunde inte sparas. Logga dem igen.`);
+      refresh();
+      queryClient.invalidateQueries({ queryKey: ["logs-today", userId] });
+      queryClient.invalidateQueries({ queryKey: ["week-logs", userId] });
+    };
+    void flush();
+    window.addEventListener("online", flush);
+    window.addEventListener("pending-logs", refresh);
+    return () => { window.removeEventListener("online", flush); window.removeEventListener("pending-logs", refresh); };
+  }, [userId, queryClient]);
 
   // All planned sessions we care about today = current week's sessions + cross-week sessions overridden to today.
   const allRelevantSessions = useMemo<PlannedSession[]>(() => {
@@ -432,6 +449,8 @@ function TodayPage() {
   }, [allRelevantSessions, ovByPlanId, weekLogsQuery.data, todayStr]);
 
 
+  const unloggedPast = useMemo(() => pendingSessions.filter((p) => p.effective < todayStr), [pendingSessions, todayStr]);
+
   const baselines = baselinesQuery.data ?? {};
   const logs = logsQuery.data ?? [];
 
@@ -463,25 +482,36 @@ function TodayPage() {
     <div className="space-y-4">
       <div className="space-y-1">
         <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-primary">
-          Setpoint · Today
+          Setpoint · Idag
         </p>
-        <h1 className="text-2xl font-bold tracking-tight">Today</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Idag</h1>
         <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
-          {format(today, "EEEE · MMMM d")}
+          {format(today, "EEEE d MMMM", { locale: sv })}
         </p>
       </div>
 
       {isLoading && (
         <Card>
           <CardContent className="py-8 text-center text-sm text-muted-foreground">
-            Loading…
+            Laddar…
           </CardContent>
         </Card>
       )}
 
-      {!isLoading && <ReturnToLoadCard athleteId={userId} dateStr={todayStr} />}
-
       {!isLoading && <CompetitionDayToday athleteId={userId} dateStr={todayStr} />}
+
+      {!isLoading && (unloggedPast.length > 0 || pendingCount > 0) && (
+        <div className="flex flex-wrap gap-2 text-xs">
+          {unloggedPast.length > 0 && (
+            <Link to="/calendar" className="rounded-full border border-status-peaking/50 bg-status-peaking/10 px-3 py-1 font-medium">
+              {unloggedPast.length === 1 ? `Du har ett pass som inte är loggat (${format(new Date(unloggedPast[0]!.effective + "T12:00:00"), "EEEE d/M", { locale: sv })})` : `Du har ${unloggedPast.length} pass som inte är loggade`}
+            </Link>
+          )}
+          {pendingCount > 0 && (
+            <span className="rounded-full border border-border bg-muted px-3 py-1">{pendingCount} set väntar på täckning och skickas automatiskt</span>
+          )}
+        </div>
+      )}
 
       {!isLoading && (
         <ReadinessGate athleteId={userId} dateStr={todayStr}>
@@ -497,9 +527,9 @@ function TodayPage() {
           ) : (
             <Card>
               <CardHeader>
-                <CardTitle>No session scheduled for today</CardTitle>
+                <CardTitle>Inget pass i dag</CardTitle>
                 <CardDescription>
-                  Your coach hasn't scheduled a strength session for today, or it's been moved. Check your <Link to="/calendar" className="underline">calendar</Link>. You can still log freestyle sets below — they'll feed into your EAkoefficient.
+                  Inget styrkepass ligger på i dag, eller så har det flyttats. Se <Link to="/calendar" className="underline">kalendern</Link>. Du kan ändå logga egna set nedan.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -530,6 +560,8 @@ function TodayPage() {
         </ReadinessGate>
       )}
 
+      {!isLoading && <ReturnToLoadCard athleteId={userId} dateStr={todayStr} />}
+
       {!isLoading && <EnduranceTodayCard athleteId={userId} dateStr={todayStr} />}
 
       {logs.some((l) => l.is_warmup_reference) && <div className="space-y-1 rounded-md border border-border p-3">
@@ -549,23 +581,11 @@ function TodayPage() {
                 className="flex items-center justify-between rounded-md border border-border p-3 text-sm"
               >
                 <div>
-                  <div className="font-semibold">{p.source.exercise}</div>
+                  <div className="font-semibold">{exerciseLabel(p.source.exercise)}</div>
                   <div className="text-xs text-muted-foreground">
                     Set {p.source.set_number} · {p.source.reps}×{p.source.weight_kg}kg
                     @RPE {loggedRpeText(p.source.rpe)}
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-xs font-semibold",
-                      readinessClasses(p.status),
-                    )}
-                  >
-                    {p.eaKoefficient > 0
-                      ? `Dagsform ${p.eaKoefficient.toFixed(0)} %`
-                      : p.dailyE1RM > 0 ? `${p.dailyE1RM.toFixed(0)}kg E1RM` : "Ingen RPE"}
-                  </span>
                 </div>
               </div>
             ))}
@@ -630,10 +650,10 @@ function PlannedSessionCard({
   const notStarted = exercisesWithLogs === 0;
 
   const statusBadge = allDone
-    ? { label: "Complete", cls: "bg-status-adapting text-status-adapting-foreground" }
+    ? { label: "Klart", cls: "bg-status-adapting text-status-adapting-foreground" }
     : inProgress
-      ? { label: `In progress · ${exercisesWithLogs}/${totalEx}`, cls: "bg-status-peaking text-status-peaking-foreground animate-pulse" }
-      : { label: "Not started", cls: "bg-muted text-muted-foreground" };
+      ? { label: `Påbörjat · ${exercisesWithLogs}/${totalEx}`, cls: "bg-status-peaking text-status-peaking-foreground animate-pulse" }
+      : { label: "Inte påbörjat", cls: "bg-muted text-muted-foreground" };
 
   return (
     <Card className={cn(inProgress && "ring-2 ring-status-peaking/40", notStarted && "border-dashed")}>
@@ -641,7 +661,7 @@ function PlannedSessionCard({
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="flex items-center gap-2">
             <CalendarIcon className="h-5 w-5 text-primary" />
-            {session.title ?? "Today's session"}
+            {session.title ?? "Dagens pass"}
           </CardTitle>
           <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap", statusBadge.cls)}>
             {statusBadge.label}
@@ -722,12 +742,12 @@ function EditLoggedSet({
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Set updated");
+      toast.success("Setet är ändrat.");
       queryClient.invalidateQueries({ queryKey: ["logs-today", athleteId, dateStr] });
       queryClient.invalidateQueries({ queryKey: ["week-logs", athleteId] });
       onClose();
     },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed"),
+    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Något gick fel"),
   });
 
   return (
@@ -738,7 +758,7 @@ function EditLoggedSet({
         value={weight}
         onChange={(e) => setWeight(e.target.value)}
         className="h-7 w-16 text-xs"
-        aria-label="Weight kg"
+        aria-label="Vikt kg"
       />
       <span className="text-muted-foreground">kg ×</span>
       <Input
@@ -854,9 +874,9 @@ function PlannedExerciseRow({
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-semibold">{ex.exercise}</h3>
+            <h3 className="font-semibold">{exerciseLabel(ex.exercise)}</h3>
             {ex.variation && (
-              <span className="text-xs text-muted-foreground">· {ex.variation}</span>
+              <span className="text-xs text-muted-foreground">· {variationLabel(ex.variation)}</span>
             )}
             {isDone && <CheckCircle2 className="h-4 w-4 text-primary" />}
           </div>
@@ -893,9 +913,9 @@ function PlannedExerciseRow({
           {capHit && !isDone && <p role="alert" className="mt-2 rounded-md border border-destructive/50 bg-destructive/10 p-2 text-sm">Över RPE-taket – sänk till {capReducedKg} kg på resterande set. Du väljer själv; din coach ser att taket passerades.</p>}
           {ex.builder_lift && <BuilderTargetBox target={builder.target} last={builder.last} met={builder.met} loading={builder.loading} />}
           {!pctRow && !ex.builder_lift && (ex.push_main || ex.target_weight_kg == null) && <p className="mt-2 text-sm">{ex.push_main && ex.rules_version !== "push-2.0" ? "Detta sparade pass har samma målvikter för huvudseten. Logga faktisk RPE; sänk vikten om den blir för tung. Ändrad vikt ger ingen automatisk höjning." : firstSetInstruction(ex.target_weight_kg, ex.target_rpe)}</p>}
-          {ex.notes && !ex.notes.startsWith("Fyra arbetsset på angiven vikt.") && (
+          {athleteNote(ex.notes) && !ex.notes!.startsWith("Fyra arbetsset på angiven vikt.") && (
             <p className="mt-1 whitespace-pre-line text-xs italic text-muted-foreground">
-              {ex.notes}
+              {athleteNote(ex.notes)}
             </p>
           )}
         </div>
@@ -932,33 +952,14 @@ function PlannedExerciseRow({
                     @RPE {loggedRpeText(p.source.rpe)}
                   </span>
                   <div className="flex items-center gap-1">
-                    {p.eaKoefficient > 0 && (
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 font-semibold",
-                          readinessClasses(p.status),
-                        )}
-                      >
-                        {p.eaKoefficient.toFixed(0)}%
-                      </span>
-                    )}
-                    {p.source.set_number > 1 && p.set1E1RM > 0 && (
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 font-semibold",
-                          volumeQualityClasses(p.volume),
-                        )}
-                      >
-                        {volumeQualityLabel(p.volume)}
-                      </span>
-                    )}
                     <Button
                       variant="ghost"
                       size="icon"
                       className="h-6 w-6 text-muted-foreground hover:text-primary"
                       onClick={() => setEditingId(p.source.id)}
-                      aria-label="Edit set"
-                      title="Edit logged set"
+                      disabled={p.source.id.startsWith("pending-")}
+                      aria-label="Ändra set"
+                      title="Ändra loggat set"
                     >
                       <Pencil className="h-3 w-3" />
                     </Button>
@@ -1073,15 +1074,6 @@ function LogSetButton({
   const needsRpe = isWarmup || rpeRequired(ex, nextSet);
   const rated = Number.isFinite(effectiveRpe) && effectiveRpe > 0;
 
-  const livePreview = useMemo(() => {
-    const e1rm = dailyE1RM({ weight_kg: weight, reps, rpe: effectiveRpe });
-    const eak =
-      baseline > 0 && isReadinessLift(ex.exercise, ex.variation)
-        ? eaKoefficient({ weight_kg: weight, reps, rpe: effectiveRpe, is_warmup_reference: isWarmup, is_technique: ex.is_technique }, baseline)
-        : 0;
-    const status = readinessFromEAk(eak);
-    return { e1rm, eak, status };
-  }, [weight, reps, effectiveRpe, baseline, ex.exercise, ex.variation, ex.is_technique, isWarmup]);
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -1094,7 +1086,7 @@ function LogSetButton({
         rpe: rated ? effectiveRpe : null,
         comment: comment || undefined,
       });
-      const { error } = await supabase.from("training_logs").insert({
+      const { queued } = await insertLogsOrQueue([{
         athlete_id: athleteId,
         date: dateStr,
         exercise: ex.exercise,
@@ -1111,11 +1103,11 @@ function LogSetButton({
         comment: parsed.comment ?? null,
         planned_exercise_id: ex.id,
         actively_confirmed: !isWarmup,
-      });
-      if (error) throw error;
+      }]);
+      return queued;
     },
-    onSuccess: () => {
-      toast.success(isWarmup ? "Uppvärmningsset sparat." : `Set ${nextSet} logged`);
+    onSuccess: (queued) => {
+      toast.success(queued ? "Ingen täckning – setet är sparat i telefonen och skickas automatiskt." : isWarmup ? "Uppvärmningsset sparat." : `Set ${nextSet} sparat.`);
       queryClient.invalidateQueries({ queryKey: ["logs-today", athleteId, dateStr] });
       queryClient.invalidateQueries({ queryKey: ["week-logs", athleteId] });
       setOpen(false);
@@ -1204,29 +1196,7 @@ function LogSetButton({
             />
           </div>
 
-          {!isWarmup && rated && <div className="rounded-lg border border-border bg-readiness-tint p-3">
-            <div className="text-xs font-medium text-muted-foreground">
-              Beräknat max (E1RM) för setet
-            </div>
-            <div className="mt-1 flex items-center justify-between">
-              <span className="text-lg font-bold">
-                {livePreview.e1rm.toFixed(1)} kg E1RM
-              </span>
-              {baseline > 0 && (
-                <span
-                  className={cn(
-                    "rounded-full px-3 py-1 text-sm font-semibold",
-                    readinessClasses(livePreview.status),
-                  )}
-                >
-                  Dagsform {livePreview.eak.toFixed(0)} %
-                </span>
-              )}
-              {baseline > 0 && readinessAction(livePreview.status) && (
-                <span className="text-xs text-muted-foreground">{readinessAction(livePreview.status)}</span>
-              )}
-            </div>
-          </div>}
+
         </div>
         <SheetFooter className="px-4 pb-4">
           <Button
@@ -1236,7 +1206,7 @@ function LogSetButton({
             disabled={mutation.isPending || warmupLoads.isLoading || warmupLoads.isError || (isWarmup && warmupRpe === null)}
           >
             <Save className="mr-1 h-4 w-4" />
-            {mutation.isPending ? "Saving…" : "Save set"}
+            {mutation.isPending ? "Sparar…" : "Spara set"}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -1285,10 +1255,10 @@ function BulkLogPlannedSets({
         planned_exercise_id: ex.id,
         actively_confirmed: true,
       }));
-      const { error } = await supabase.from("training_logs").insert(rows);
-      if (error) throw error;
+      return (await insertLogsOrQueue(rows)).queued;
     },
-    onSuccess: () => {
+    onSuccess: (queued) => {
+      if (queued) toast.message("Ingen täckning – seten är sparade i telefonen och skickas automatiskt.");
       toast.success(`${remaining} set loggade som planerat. Ändra ett set med pennan om något blev annorlunda.`);
       queryClient.invalidateQueries({ queryKey: ["logs-today", athleteId, dateStr] });
       queryClient.invalidateQueries({ queryKey: ["week-logs", athleteId] });
@@ -1351,7 +1321,7 @@ function FreestyleQuickLog({
     mutationFn: async () => {
       if (isWarmup && warmupRpe === null) throw new Error("Välj uppvärmnings-RPE.");
       const parsed = setSchema.parse({ weight_kg: weight, reps, rpe: isWarmup ? warmupRpe : rpe });
-      const { error } = await supabase.from("training_logs").insert({
+      await insertLogsOrQueue([{
         athlete_id: athleteId,
         date: dateStr,
         exercise,
@@ -1362,11 +1332,10 @@ function FreestyleQuickLog({
         rpe: parsed.rpe,
         is_warmup_reference: isWarmup,
         comment: null,
-      });
-      if (error) throw error;
+      }]);
     },
     onSuccess: () => {
-      toast.success("Set logged");
+      toast.success("Setet är sparat.");
       queryClient.invalidateQueries({ queryKey: ["logs-today", athleteId, dateStr] });
       queryClient.invalidateQueries({ queryKey: ["week-logs", athleteId] });
       if (!isWarmup) setSetNumber((n) => n + 1);
@@ -1380,7 +1349,7 @@ function FreestyleQuickLog({
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label htmlFor="ex">Exercise</Label>
+          <Label htmlFor="ex">Övning</Label>
           <Input
             id="ex"
             list="ex-list"
@@ -1541,7 +1510,7 @@ function StartTodayRow({
         disabled={mutation.isPending}
       >
         <Plus className="mr-1 h-3.5 w-3.5" />
-        {mutation.isPending ? "Moving…" : "Start today"}
+        {mutation.isPending ? "Flyttar…" : "Kör i dag"}
       </Button>
     </div>
   );

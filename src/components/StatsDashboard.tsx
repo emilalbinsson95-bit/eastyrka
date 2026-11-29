@@ -1,6 +1,7 @@
 import { loggedRpeText, isRatedRpe, avgRatedRpe } from "@/lib/percentRows";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
 import { RepRecordsCard } from "@/components/RepRecords";
+import { TimedVolumeCard } from "@/components/TimedVolumeCard";
 import { isReadinessLift, lookupBaseline } from "@/lib/eakoefficient";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -282,6 +283,7 @@ export function StatsDashboard({
       <MesoSummaryCard logs={logs} mesocycles={mesocycles} />
       <WeeklyVolumeCard logs={logs} baselines={baselines} />
       <RepRecordsCard athleteId={athleteId} />
+      <TimedVolumeCard athleteId={athleteId} />
       <PRFeedCard logs={logs} />
       <BodyweightCard readiness={readiness} logs={logs} profile={profileQuery.data ?? null} athleteId={athleteId} />
     </div>

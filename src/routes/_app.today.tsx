@@ -56,6 +56,7 @@ import { ReturnToLoadCard } from "@/components/ReturnToLoadCard";
 import { AddExtraExerciseInline } from "@/components/AddExtraExerciseInline";
 import { plannedSessionDate } from "@/lib/planned-session-dates";
 import { exerciseLabel, variationLabel, athleteNote, isTimedExercise, setsText } from "@/lib/exerciseNames";
+import { timedRange, timedTarget, lastTimedText, TIMED_DEFAULT_STEP_KG } from "@/lib/timedExercises";
 import { insertLogsOrQueue, pendingLogs, flushPendingLogs } from "@/lib/offlineLogs";
 import { sv } from "date-fns/locale";
 
@@ -792,7 +793,8 @@ function EditLoggedSet({
 
 /** Byggövning: last logged session of the same exercise before today, and today's double-progression target. */
 function useBuilderTarget(ex: PlannedExercise, athleteId: string, dateStr: string, todayLogs: LogRow[]) {
-  const enabled = Boolean(ex.builder_lift);
+  const timed = !ex.builder_lift && isTimedExercise(ex.exercise);
+  const enabled = Boolean(ex.builder_lift) || timed;
   const q = useQuery({
     queryKey: ["builder-last", athleteId, ex.exercise, dateStr],
     enabled,
@@ -807,19 +809,21 @@ function useBuilderTarget(ex: PlannedExercise, athleteId: string, dateStr: strin
       return rows.filter((r) => r.date === last).map((r) => ({ weight_kg: Number(r.weight_kg), reps: r.reps, set_number: r.set_number }));
     },
   });
-  if (!enabled) return { target: null, last: [] as BuilderLogSet[], met: false, loading: false };
+  if (!enabled) return { timed: false, target: null, last: [] as BuilderLogSet[], met: false, loading: false };
   const last = q.data ?? [];
-  const target = q.isSuccess ? builderTarget(last, ex.target_reps, ex.target_reps_max ?? ex.target_reps, Number(ex.weight_step_kg ?? BUILDER_DEFAULT_STEP_KG), ex.target_sets) : null;
+  const range = timedRange(ex.target_reps, ex.target_reps_max);
+  const target = q.isSuccess && timed ? timedTarget(last, range.min, range.max, Number(ex.weight_step_kg ?? TIMED_DEFAULT_STEP_KG), ex.target_sets)
+    : q.isSuccess ? builderTarget(last, ex.target_reps, ex.target_reps_max ?? ex.target_reps, Number(ex.weight_step_kg ?? BUILDER_DEFAULT_STEP_KG), ex.target_sets) : null;
   const today = todayLogs.filter((l) => !l.is_warmup_reference).map((l) => ({ weight_kg: Number(l.weight_kg), reps: l.reps }));
-  return { target, last, met: target ? builderTargetMet(target, today, ex.target_sets) : false, loading: q.isLoading };
+  return { timed, target, last, met: target ? builderTargetMet(target, today, ex.target_sets) : false, loading: q.isLoading };
 }
 
-function BuilderTargetBox({ target, last, met, loading }: { target: BuilderTarget | null; last: BuilderLogSet[]; met: boolean; loading: boolean }) {
+function BuilderTargetBox({ target, last, met, loading, timed = false }: { target: BuilderTarget | null; last: BuilderLogSet[]; met: boolean; loading: boolean; timed?: boolean }) {
   if (loading) return <p className="mt-2 text-xs text-muted-foreground">Hämtar förra gången…</p>;
   if (!target) return null;
   return (
     <div className="mt-2 space-y-1 rounded-md border border-border bg-muted/40 p-2 text-sm">
-      {last.length > 0 && <p><span className="text-muted-foreground">Förra gången:</span> {lastTimeText(last)}</p>}
+      {last.length > 0 && <p><span className="text-muted-foreground">Förra gången:</span> {timed ? lastTimedText(last) : lastTimeText(last)}</p>}
       <p><span className="font-medium">{target.kind === "none" ? "Första gången:" : "Mål i dag:"}</span> {target.text}</p>
       {met && <p className="flex items-center gap-1 font-medium text-primary"><CheckCircle2 className="h-4 w-4" /> Målet är nått.</p>}
     </div>
@@ -881,7 +885,7 @@ function PlannedExerciseRow({
             {isDone && <CheckCircle2 className="h-4 w-4 text-primary" />}
           </div>
           <p className="text-xs text-muted-foreground">
-            {ex.builder_lift ? `Byggövning · ${ex.target_sets} set × ${ex.target_reps}–${ex.target_reps_max ?? ex.target_reps} reps @ RPE ${BUILDER_RPE}, sista setet RPE ${BUILDER_LAST_SET_RPE}` : ex.notes?.includes("Setupplägg:") ? `${ex.target_sets} arbetsset · första setet: ${ex.target_reps} reps` : `Mål: ${setsText(ex.target_sets, ex.target_reps, ex.exercise)}`}
+            {ex.builder_lift ? `Byggövning · ${ex.target_sets} set × ${ex.target_reps}–${ex.target_reps_max ?? ex.target_reps} reps @ RPE ${BUILDER_RPE}, sista setet RPE ${BUILDER_LAST_SET_RPE}` : ex.notes?.includes("Setupplägg:") ? `${ex.target_sets} arbetsset · första setet: ${ex.target_reps} reps` : isTimedExercise(ex.exercise) ? `Mål: ${ex.target_sets} set × ${timedRange(ex.target_reps, ex.target_reps_max).min}–${timedRange(ex.target_reps, ex.target_reps_max).max} sek` : `Mål: ${setsText(ex.target_sets, ex.target_reps, ex.exercise)}`}
             {intensityLabel && !ex.builder_lift && ` @ ${intensityLabel}`}
             {ex.target_weight_kg != null && ` · ${ex.push_main && ex.rules_version === "push-2.0" ? "Startvikt: " : ""}${ex.target_weight_kg} kg`}
             {pctText && <span className="ml-1 text-[11px]">({pctText})</span>}
@@ -911,7 +915,7 @@ function PlannedExerciseRow({
             </div>
           )}
           {capHit && !isDone && <p role="alert" className="mt-2 rounded-md border border-destructive/50 bg-destructive/10 p-2 text-sm">Över RPE-taket – sänk till {capReducedKg} kg på resterande set. Du väljer själv; din coach ser att taket passerades.</p>}
-          {ex.builder_lift && <BuilderTargetBox target={builder.target} last={builder.last} met={builder.met} loading={builder.loading} />}
+          {(ex.builder_lift || builder.timed) && <BuilderTargetBox timed={builder.timed} target={builder.target} last={builder.last} met={builder.met} loading={builder.loading} />}
           {!pctRow && !ex.builder_lift && (ex.push_main || ex.target_weight_kg == null) && <p className="mt-2 text-sm">{ex.push_main && ex.rules_version !== "push-2.0" ? "Detta sparade pass har samma målvikter för huvudseten. Logga faktisk RPE; sänk vikten om den blir för tung. Ändrad vikt ger ingen automatisk höjning." : firstSetInstruction(ex.target_weight_kg, ex.target_rpe)}</p>}
           {athleteNote(ex.notes) && !ex.notes!.startsWith("Fyra arbetsset på angiven vikt.") && (
             <p className="mt-1 whitespace-pre-line text-xs italic text-muted-foreground">

@@ -66,3 +66,4 @@
 - Coach baseline writes copy into push_state.plan_e1rm via the baselines_sync_push_plan trigger (coach auth only, one direction), so push loads follow coach-set maxima without push ever moving EAk baselines.
 - Suggested weights rise WEEKLY_LOAD_PUSH (1.5 %) per working week after the first full one (`applyWeeklyLoadPush`, last step); ramp/deload/peak/taper, %, push, builder and technique rows untouched, because Emil wants deliberate push in 3+1 blocks.
 - Today: no EAk/E1RM badges; Swedish names display-only (`exerciseNames.ts`); saves via `insertLogsOrQueue` (offline queue), so history matches and no set is lost.
+- Hold/carry rows (`isTimedExercise`) store seconds in reps; `timedExercises.ts` gives seconds double progression and separate weekly kg·s, never main-lift volume/EAk.

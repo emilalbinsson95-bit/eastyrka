@@ -431,6 +431,9 @@ export function matchBaseline(
   const same = valid.find((b) => baselineExerciseKey(b.exercise) === key);
   if (same) return same;
   if (key === "sumo deadlift" || key === "conventional deadlift") return valid.find((b) => baselineExerciseKey(b.exercise) === "deadlift");
+  // Templates write a plain "Deadlift" (saved as Conventional Deadlift); sumo lifters are
+  // converted to "Sumo deadlift" before loads, so a plain pull uses the conventional max — never sumo.
+  if (key === "deadlift") return valid.find((b) => baselineExerciseKey(b.exercise) === "conventional deadlift");
   return undefined;
 }
 

@@ -393,6 +393,13 @@
       "when": 1795418776148,
       "tag": "0055_push_plan_follows_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795954746320,
+      "tag": "0056_revoke_anon_definer_functions",
+      "breakpoints": true
     }
   ]
 }

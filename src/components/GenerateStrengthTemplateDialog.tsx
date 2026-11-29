@@ -11,7 +11,7 @@ import { resolveVariantExercise } from "@/lib/exerciseVariants";
 import { WEAK_POINTS, applyDeadliftStyle, applyWeakPoints, getWeakPoints, normalizeWeakIds } from "@/lib/weakPoints";
 import { applyVolumeGuards } from "@/lib/volumeGuards";
 import { applyBuilders, type BuilderChoices, type BuilderLift } from "@/lib/builderExercises";
-import { fillSuggestedLoads, finishLightWeeks } from "@/lib/blockFinish";
+import { applyWeeklyLoadPush, fillSuggestedLoads, finishLightWeeks } from "@/lib/blockFinish";
 import { BuilderExercisesPanel } from "@/components/BuilderExercisesPanel";
 import { volumeFactorForCategory } from "@/lib/strengthVolumeProfile";
 import { applySessionSetBudget } from "@/lib/sessionSetBudget";
@@ -449,7 +449,10 @@ export function GenerateStrengthTemplateDialog({
     if (isFixed || isPeaking) return pushed;
     const finished = finishLightWeeks(pushed, rampWeeks);
     // Suggested weights follow the coach's "working weights from 1RM" choice.
-    return loadsOn ? fillSuggestedLoads(finished, historyQuery.data?.baselines ?? [], styleQuery.data ?? null) : finished;
+    if (!loadsOn) return finished;
+    const filled = fillSuggestedLoads(finished, historyQuery.data?.baselines ?? [], styleQuery.data ?? null);
+    // Deliberate 1–2 %/week push on suggested weights; runner/short templates keep flat loads.
+    return template?.skipVolumeFloors || isTimeLimited ? filled : applyWeeklyLoadPush(filled, rampWeeks);
   }, [blockResult.weeks,pushQuery.data,styleQuery.data,rampWeeks,loadsOn,isPeaking,isFixed,isTimeLimited,template,ladder,historyQuery.data]);
 
   const weeklySets = useMemo(() => {

@@ -141,3 +141,34 @@ export function fillSuggestedLoads(weeks: TemplateWeek[], baselines: HistBaselin
     })),
   }));
 }
+
+/** Deliberate weekly load push on suggested weights (fraction per working week). */
+export const WEEKLY_LOAD_PUSH = 0.015;
+
+/**
+ * 3 working weeks + deload: suggested kg rise ~1–2 % per working week on top of
+ * the first full working week. Ramp-in, deload, peak and taper weeks are left
+ * alone, as are percent rows, push rows (own progression), technique and
+ * builder rows (double progression).
+ */
+export function applyWeeklyLoadPush(weeks: TemplateWeek[], rampWeeks: number, step = WEEKLY_LOAD_PUSH): TemplateWeek[] {
+  let workingIndex = 0;
+  return weeks.map((w) => {
+    if (w.kind !== "working") return w;
+    const n = workingIndex++ - rampWeeks;
+    if (n <= 0) return w;
+    const factor = 1 + step * n;
+    return {
+      ...w,
+      sessions: w.sessions.map((s) => ({
+        ...s,
+        exercises: s.exercises.map((src) => {
+          const e = src as Push;
+          if (e.target_weight_kg == null || e.target_weight_kg <= 0) return e;
+          if (e.target_pct != null || e.push_main || e.push_lift || e.builder_lift || /teknik|technique/i.test(e.notes ?? "")) return e;
+          return { ...e, target_weight_kg: Math.round((e.target_weight_kg * factor) / 2.5) * 2.5 };
+        }),
+      })),
+    };
+  });
+}

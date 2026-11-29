@@ -113,3 +113,21 @@ describe("generator: build exercises keep weak-point work", () => {
     expect(names).toContain("Leg Press");
   });
 });
+
+import { applyWeeklyLoadPush } from "./blockFinish";
+describe("applyWeeklyLoadPush", () => {
+  const wk = (i: number, kind: "working" | "deload", kg = 100) => ({ week_index: i, kind, label: String(i), sessions: [{ day_of_week: 1, title: "A", exercises: [{ exercise: "Pause Squat", target_sets: 3, target_reps: 5, target_rpe: 7, target_weight_kg: kg, intensity_metric: "rpe" as const }] }] });
+  it("adds 1.5 % per working week after the first, never on deload", () => {
+    const out = applyWeeklyLoadPush([wk(1, "working"), wk(2, "working"), wk(3, "working"), wk(4, "deload")], 0);
+    expect(out.map((w) => w.sessions[0].exercises[0].target_weight_kg)).toEqual([100, 102.5, 102.5, 100]);
+  });
+  it("starts counting after ramp-in weeks", () => {
+    const out = applyWeeklyLoadPush([wk(1, "working", 200), wk(2, "working", 200), wk(3, "working", 200)], 1);
+    expect(out.map((w) => w.sessions[0].exercises[0].target_weight_kg)).toEqual([200, 200, 202.5]);
+  });
+  it("leaves push rows alone", () => {
+    const w = wk(2, "working");
+    (w.sessions[0].exercises[0] as Record<string, unknown>).push_main = true;
+    expect(applyWeeklyLoadPush([wk(1, "working"), w], 0)[1].sessions[0].exercises[0].target_weight_kg).toBe(100);
+  });
+});

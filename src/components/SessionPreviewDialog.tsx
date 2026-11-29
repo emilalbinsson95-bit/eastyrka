@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { loggedRpeText, isRatedRpe, avgRatedRpe } from "@/lib/percentRows";
 import { isPercentRow, pctRowLabel } from "@/lib/percentRows";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -66,8 +67,11 @@ export function SessionPreviewDialog({
   canStartToday = false,
   editHref,
   onEditSession,
+  onMoveTo,
 }: {
   item: CalendarItem | null;
+  /** Move this session to another date (always available to the owner). */
+  onMoveTo?: (date: string) => void;
   open: boolean;
   onOpenChange: (o: boolean) => void;
   /** Show "Start workout today" button (athlete viewing own calendar). */
@@ -86,6 +90,7 @@ export function SessionPreviewDialog({
             canStartToday={canStartToday}
             editHref={editHref}
             onEditSession={onEditSession}
+            onMoveTo={onMoveTo}
             onClose={() => onOpenChange(false)}
           />
         )}
@@ -99,9 +104,11 @@ function PreviewBody({
   canStartToday,
   editHref,
   onEditSession,
+  onMoveTo,
   onClose,
 }: {
   item: CalendarItem;
+  onMoveTo?: (date: string) => void;
   canStartToday: boolean;
   editHref?: string;
   onEditSession?: () => void;
@@ -113,6 +120,7 @@ function PreviewBody({
   const todayStr = format(new Date(), "yyyy-MM-dd");
   const isToday = item.effectiveDate === todayStr;
   // Only strength planned sessions support "start today" via override (rehab/endurance route differently).
+  const [moveDate, setMoveDate] = useState(item.effectiveDate);
   const showStart = canStartToday && item.source === "planned" && !item.isCancelled;
 
   const startMutation = useMutation({
@@ -293,6 +301,28 @@ function PreviewBody({
             </Button>
           )}
         </DialogFooter>
+      )}
+
+      {onMoveTo && (
+        <div className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
+          <label className="grid min-w-0 flex-1 gap-1 text-sm">
+            <span className="font-medium">Flytta passet till</span>
+            <input
+              type="date"
+              aria-label="Nytt datum för passet"
+              className="h-9 rounded-md border border-input bg-background px-2"
+              value={moveDate}
+              onChange={(e) => setMoveDate(e.target.value)}
+            />
+          </label>
+          <Button
+            variant="outline"
+            disabled={!moveDate || moveDate === item.effectiveDate}
+            onClick={() => onMoveTo(moveDate)}
+          >
+            Flytta
+          </Button>
+        </div>
       )}
 
       {showStart && (

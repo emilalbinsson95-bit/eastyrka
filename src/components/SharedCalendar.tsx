@@ -5,7 +5,8 @@ import {
   DndContext,
   DragEndEvent,
   DragStartEvent,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useDraggable,
   useDroppable,
   useSensor,
@@ -226,7 +227,11 @@ export function SharedCalendar({ ownerId, readOnly = false, viewerRole }: Props)
     return set;
   }, [unavailQuery.data]);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  // Mouse: small distance. Touch: press-and-hold so scrolling never steals the drag on phones.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+  );
 
   // Track active drag so we can auto-switch month when hovering nav buttons.
   const [isDragging, setIsDragging] = useState(false);
@@ -467,6 +472,17 @@ export function SharedCalendar({ ownerId, readOnly = false, viewerRole }: Props)
         open={!!previewTarget}
         onOpenChange={(o) => !o && setPreviewTarget(null)}
         canStartToday={!readOnly && viewerRole !== "coach" && viewerRole !== "physio"}
+        onMoveTo={
+          !readOnly && previewTarget && previewTarget.source !== "payment" && previewTarget.source !== "competition"
+            ? (date) => {
+                const it = previewTarget;
+                moveMutation.mutate(
+                  { ownerId, source: it.source, sourceId: it.sourceId, date },
+                  { onSuccess: () => { toast.success("Passet är flyttat"); setPreviewTarget(null); } },
+                );
+              }
+            : undefined
+        }
         editHref={
           viewerRole === "coach" && previewTarget?.source === "planned" && previewTarget.cycleId
             ? `/coach/athletes/${ownerId}/cycles/${previewTarget.cycleId}`
@@ -900,7 +916,7 @@ function SessionCard({
   const isPayment = item.source === "payment";
   const isComp = item.source === "competition";
   const isFixed = isComp || isPayment;
-  const draggable = !readOnly && !item.isCancelled && !isFixed;
+  const draggable = !readOnly && !isFixed;
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `${item.source}:${item.sourceId}`,
     disabled: !draggable,

@@ -1,3 +1,4 @@
+import { setsText } from "@/lib/exerciseNames";
 import { useState } from "react";
 import { loggedRpeText, isRatedRpe, avgRatedRpe } from "@/lib/percentRows";
 import { isPercentRow, pctRowLabel } from "@/lib/percentRows";
@@ -428,7 +429,7 @@ async function loadStrength(plannedSessionId: string): Promise<Detail> {
   const lines = exs.map((e) => {
     const label = [e.exercise, e.variation].filter(Boolean).join(" — ");
     if (isPercentRow(e)) return `${label} · ${pctRowLabel(e)}`;
-    const parts: string[] = [`${e.target_sets}×${e.target_reps}`];
+    const parts: string[] = [setsText(e.target_sets, e.target_reps, e.exercise)];
     if (e.target_weight_kg) parts.push(`@${e.target_weight_kg}kg`);
     if (e.target_rpe != null) parts.push(`RPE ${e.target_rpe}`);
     return `${label} · ${parts.join(" ")}`;

@@ -55,7 +55,7 @@ import { EnduranceTodayCard } from "@/components/EnduranceTodayCard";
 import { ReturnToLoadCard } from "@/components/ReturnToLoadCard";
 import { AddExtraExerciseInline } from "@/components/AddExtraExerciseInline";
 import { plannedSessionDate } from "@/lib/planned-session-dates";
-import { exerciseLabel, variationLabel, athleteNote } from "@/lib/exerciseNames";
+import { exerciseLabel, variationLabel, athleteNote, isTimedExercise, setsText } from "@/lib/exerciseNames";
 import { insertLogsOrQueue, pendingLogs, flushPendingLogs } from "@/lib/offlineLogs";
 import { sv } from "date-fns/locale";
 
@@ -583,7 +583,7 @@ function TodayPage() {
                 <div>
                   <div className="font-semibold">{exerciseLabel(p.source.exercise)}</div>
                   <div className="text-xs text-muted-foreground">
-                    Set {p.source.set_number} · {p.source.reps}×{p.source.weight_kg}kg
+                    Set {p.source.set_number} · {isTimedExercise(p.source.exercise) ? `${p.source.reps} sek × ${p.source.weight_kg} kg` : `${p.source.reps}×${p.source.weight_kg}kg`}
                     @RPE {loggedRpeText(p.source.rpe)}
                   </div>
                 </div>
@@ -881,7 +881,7 @@ function PlannedExerciseRow({
             {isDone && <CheckCircle2 className="h-4 w-4 text-primary" />}
           </div>
           <p className="text-xs text-muted-foreground">
-            {ex.builder_lift ? `Byggövning · ${ex.target_sets} set × ${ex.target_reps}–${ex.target_reps_max ?? ex.target_reps} reps @ RPE ${BUILDER_RPE}, sista setet RPE ${BUILDER_LAST_SET_RPE}` : ex.notes?.includes("Setupplägg:") ? `${ex.target_sets} arbetsset · första setet: ${ex.target_reps} reps` : `Mål: ${ex.target_sets}×${ex.target_reps}`}
+            {ex.builder_lift ? `Byggövning · ${ex.target_sets} set × ${ex.target_reps}–${ex.target_reps_max ?? ex.target_reps} reps @ RPE ${BUILDER_RPE}, sista setet RPE ${BUILDER_LAST_SET_RPE}` : ex.notes?.includes("Setupplägg:") ? `${ex.target_sets} arbetsset · första setet: ${ex.target_reps} reps` : `Mål: ${setsText(ex.target_sets, ex.target_reps, ex.exercise)}`}
             {intensityLabel && !ex.builder_lift && ` @ ${intensityLabel}`}
             {ex.target_weight_kg != null && ` · ${ex.push_main && ex.rules_version === "push-2.0" ? "Startvikt: " : ""}${ex.target_weight_kg} kg`}
             {pctText && <span className="ml-1 text-[11px]">({pctText})</span>}
@@ -948,7 +948,7 @@ function PlannedExerciseRow({
                   className="flex items-center justify-between rounded bg-muted/50 px-2 py-1.5 text-xs"
                 >
                   <span className="font-medium">
-                    Set {p.source.set_number}: {p.source.reps}×{p.source.weight_kg}kg
+                    Set {p.source.set_number}: {isTimedExercise(p.source.exercise) ? `${p.source.reps} sek × ${p.source.weight_kg} kg` : `${p.source.reps}×${p.source.weight_kg}kg`}
                     @RPE {loggedRpeText(p.source.rpe)}
                   </span>
                   <div className="flex items-center gap-1">
@@ -1144,7 +1144,7 @@ function LogSetButton({
             {ex.exercise} — Set {nextSet}
           </SheetTitle>
           <SheetDescription>
-            Mål: {ex.target_reps} reps @ {intensityLabel}
+            Mål: {ex.target_reps} {isTimedExercise(ex.exercise) ? "sekunder" : "reps"} @ {intensityLabel}
             {ex.target_weight_kg != null && (!ex.push_main || ex.rules_version !== "push-2.0" || nextSet === 1) && ` · ${ex.push_main && ex.rules_version === "push-2.0" ? "Startvikt: " : ""}${ex.target_weight_kg} kg`}
           </SheetDescription>
         </SheetHeader>
@@ -1157,7 +1157,7 @@ function LogSetButton({
           ) : (
             <NumField label="Vikt (kg)" step={2.5} value={weight} onChange={setWeight} />
           )}
-          <NumField label="Reps" step={1} value={reps} onChange={setReps} />
+          <NumField label={isTimedExercise(ex.exercise) ? "Sekunder" : "Reps"} step={isTimedExercise(ex.exercise) ? 5 : 1} value={reps} onChange={setReps} />
           {isMaxSet && <p className="-mt-2 text-xs text-muted-foreground">Max reps-set: {maxRepsInstruction(compLiftKey(ex.exercise))} Fler än 12 reps sparas som repsrekord men ger inget beräknat max.</p>}
           {capWeight != null && isPercentRow(ex) && <p className="-mt-2 text-xs text-muted-foreground">RPE-taket passerades tidigare i dag, så vikten är sänkt 5 % till {capWeight} kg. Du kan ändra den.</p>}
           {matchesWarmup && <WarmupReferenceFields checked={warmup} rpe={warmupRpe} onChecked={setWarmup} onRpe={setWarmupRpe} />}
@@ -1364,7 +1364,7 @@ function FreestyleQuickLog({
         </div>
         <NumField label="Set" step={1} value={setNumber} onChange={setSetNumber} />
         <NumField label="Vikt (kg)" step={2.5} value={weight} onChange={setWeight} />
-        <NumField label="Reps" step={1} value={reps} onChange={setReps} />
+        <NumField label={isTimedExercise(exercise) ? "Sekunder" : "Reps"} step={1} value={reps} onChange={setReps} />
         {!isWarmup && <NumField label="RPE" step={0.5} min={1} max={10} value={rpe} onChange={setRpe} />}
       </div>
       {matchesWarmup && <WarmupReferenceFields checked={warmup} rpe={warmupRpe} onChecked={setWarmup} onRpe={setWarmupRpe} />}

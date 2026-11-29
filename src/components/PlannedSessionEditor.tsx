@@ -12,6 +12,7 @@ import { normalizePct, normalizeRpeCap, pctRowLabel, pctWeightKg } from "@/lib/p
 import { useAthleteBaselines } from "@/hooks/useAthleteBaselines";
 import { useRoundingStep } from "@/hooks/useRoundingStep";
 import { prescribedWeightKg } from "@/lib/intensity";
+import { isTimedExercise } from "@/lib/exerciseNames";
 
 interface PlannedExerciseRow {
   id: string;
@@ -275,7 +276,7 @@ export function PlannedSessionEditor({
                 onChange={(v) => v != null && updateExercise.mutate({ id: ex.id, patch: { target_sets: v } })}
               />
               <NumField
-                label="Reps"
+                label={isTimedExercise(ex.exercise) ? "Sekunder" : "Reps"}
                 value={ex.target_reps}
                 onChange={(v) => v != null && updateExercise.mutate({ id: ex.id, patch: { target_reps: v } })}
               />

@@ -32,3 +32,13 @@ export function athleteNote(note: string | null | undefined): string {
   if (!note) return "";
   return note.replace(/Wave week \d+:[^.]*(\.\d[^.]*)*\.\s*/gi, "").trim();
 }
+
+/** Hold/carry exercises are prescribed and logged in seconds; the reps column stores the seconds. */
+export function isTimedExercise(name: string | null | undefined): boolean {
+  return /\b(hold|holds|plank|planka|carry|carries|farmer|farmers|suitcase|dead ?hang|hang|wall ?sit|isometric|iso hold|l-?sit|hollow)\b|grepphåll|häng|bära|farmerwalk|statisk/i.test(name ?? "");
+}
+export function repsUnit(name: string | null | undefined): string { return isTimedExercise(name) ? "sek" : "reps"; }
+/** "3×10" or "3×30 sek" */
+export function setsText(sets: number, reps: number, name: string | null | undefined): string {
+  return isTimedExercise(name) ? `${sets}×${reps} sek` : `${sets}×${reps}`;
+}

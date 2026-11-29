@@ -1,3 +1,4 @@
+import { isTimedExercise } from "@/lib/exerciseNames";
 import { loggedRpeText } from "@/lib/percentRows";
 import { fetchPlannedLightDates } from "@/lib/plannedLightDays";
 import { createFileRoute } from "@tanstack/react-router";
@@ -278,7 +279,7 @@ function SetRow({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor={`reps-${p.source.id}`} className="text-xs">Reps</Label>
+              <Label htmlFor={`reps-${p.source.id}`} className="text-xs">{isTimedExercise(p.source.exercise) ? "Sekunder" : "Reps"}</Label>
               <Input
                 id={`reps-${p.source.id}`}
                 type="number"

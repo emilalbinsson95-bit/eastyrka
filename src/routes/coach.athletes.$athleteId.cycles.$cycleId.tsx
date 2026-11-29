@@ -1,3 +1,4 @@
+import { isTimedExercise } from "@/lib/exerciseNames";
 import { PublishCheckDialog } from "@/components/PublishCheckDialog";
 import { VolumeBenchBackUp } from "@/components/VolumeBenchBackUp";
 import { lookupBaseline } from "@/lib/eakoefficient";
@@ -1307,7 +1308,7 @@ function ExerciseRow({
         onPointerDown={(e) => e.stopPropagation()}
       >
         <NumField label="Sets" value={sets} onChange={setSets} onBlur={commit} />
-        <NumField label="Reps" value={reps} onChange={setReps} onBlur={commit} />
+        <NumField label={isTimedExercise(ex.exercise) ? "Sekunder" : "Reps"} value={reps} onChange={setReps} onBlur={commit} />
         {isPct ? (
           <NumField label="% av baslinje" value={pct} onChange={setPct} onBlur={commit} step="0.5" />
         ) : metric === "rpe" ? (

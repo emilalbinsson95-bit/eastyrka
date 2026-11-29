@@ -1,3 +1,4 @@
+import { ShiftBlockDates } from "@/components/ShiftBlockDates";
 import { isTimedExercise } from "@/lib/exerciseNames";
 import { PublishCheckDialog } from "@/components/PublishCheckDialog";
 import { VolumeBenchBackUp } from "@/components/VolumeBenchBackUp";
@@ -439,6 +440,7 @@ function CycleDetailPage() {
             </p>
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <ShiftBlockDates cycleId={cycleId} athleteId={athleteId} weeks={weeks.filter((w): w is typeof w & { week_index: number } => w.week_index != null)} />
             <div className="flex items-center gap-1">
               <Label htmlFor="dpw" className="text-xs">Days/week</Label>
               <Select

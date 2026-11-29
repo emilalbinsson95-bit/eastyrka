@@ -2759,6 +2759,10 @@ export type Database = {
           id: string
         }[]
       }
+      shift_mesocycle: {
+        Args: { _cycle: string; _days: number; _from_week: number }
+        Returns: number
+      }
       split_planned_session: {
         Args: { _session_id: string; _target_date: string }
         Returns: string

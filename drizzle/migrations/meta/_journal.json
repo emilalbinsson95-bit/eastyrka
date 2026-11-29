@@ -400,6 +400,20 @@
       "when": 1795954746320,
       "tag": "0056_revoke_anon_definer_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795955536649,
+      "tag": "0057_shift_mesocycle_dates",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795955604441,
+      "tag": "0058_shift_mesocycle_first_week",
+      "breakpoints": true
     }
   ]
 }

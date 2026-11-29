@@ -65,5 +65,4 @@
 - Coach notices (coach_notices) reach athletes via accepted coach_athletes links only (`is_accepted_athlete_of`), never `is_coach_of`, because admins pass is_coach_of for everyone and would broadcast to every athlete.
 - Coach baseline writes copy into push_state.plan_e1rm via the baselines_sync_push_plan trigger (coach auth only, one direction), so push loads follow coach-set maxima without push ever moving EAk baselines.
 - Suggested weights rise WEEKLY_LOAD_PUSH (1.5 %) per working week after the first full one (`applyWeeklyLoadPush`, last step); ramp/deload/peak/taper, %, push, builder and technique rows untouched, because Emil wants deliberate push in 3+1 blocks.
-- Athlete Today shows weight, reps and target RPE only (no EAk/E1RM badges); Swedish exercise names via display-only `exerciseNames.ts`, stored names unchanged, so analysis stays coach-side and history keeps matching.
-- Today's set saves go through `insertLogsOrQueue` (`offlineLogs.ts`): network failures queue in localStorage and flush on reconnect, so gym dead zones never lose sets.
+- Today: no EAk/E1RM badges; Swedish names display-only (`exerciseNames.ts`); saves via `insertLogsOrQueue` (offline queue), so history matches and no set is lost.

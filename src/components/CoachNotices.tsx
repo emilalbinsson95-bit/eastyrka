@@ -51,6 +51,7 @@ export function CoachNoticeBanner() {
               {n.coach_name ? t("coachNotice.from", { name: n.coach_name }) : t("coachNotice.title")}
             </p>
             <p className="whitespace-pre-line break-words text-sm">{n.body}</p>
+            <p className="text-xs text-muted-foreground">{t("coachNotice.hint")}</p>
           </div>
           <Button size="sm" variant="outline" className="shrink-0" onClick={() => markRead.mutate(n.id)} disabled={markRead.isPending}>
             {t("coachNotice.close")}

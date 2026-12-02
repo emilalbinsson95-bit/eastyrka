@@ -501,6 +501,7 @@
   "coachNotice": {
     "title": "Note from your coach",
     "from": "From {{name}}",
-    "close": "OK"
+    "close": "OK",
+    "hint": "Press OK to dismiss"
   }
 }

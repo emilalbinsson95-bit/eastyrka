@@ -501,6 +501,7 @@
   "coachNotice": {
     "title": "Notis från coach",
     "from": "Från {{name}}",
-    "close": "OK"
+    "close": "OK",
+    "hint": "Tryck OK för att stänga"
   }
 }

@@ -68,3 +68,4 @@
 - Today: no EAk/E1RM badges; Swedish names display-only (`exerciseNames.ts`); saves via `insertLogsOrQueue` (offline queue), so history matches and no set is lost.
 - Hold/carry rows (`isTimedExercise`): seconds in reps, own progression/kg·s (`timedExercises.ts`), never main-lift volume/EAk.
 - Block dates move only via `shift_mesocycle`; logged weeks refuse, so history never moves.
+- Session exercise order is applied last by `orderWeeks` (src/lib/exerciseOrder.ts): squat → deadlift → bench families, heavy before volume within a family, accessories keep template order, so taxing work comes first.

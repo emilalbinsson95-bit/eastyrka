@@ -1,7 +1,6 @@
 # Architecture decisions
 
-- Keep readiness copy in locale dictionaries without changing scoring, to preserve history.
-
+- Readiness copy lives in locale dictionaries; scoring unchanged.
 - Reconcile loads after overload: recalculate for rep/effort changes, clear for exercise/stance changes, so loads match prescriptions.
 - Allocate accessory peak volume weekly, not per session, to avoid multiplying taper work.
 
@@ -69,3 +68,4 @@
 - Hold/carry rows (`isTimedExercise`): seconds in reps, own progression/kg·s (`timedExercises.ts`), never main-lift volume/EAk.
 - Block dates move only via `shift_mesocycle`; logged weeks refuse, so history never moves.
 - `orderWeeks` (exerciseOrder.ts) runs last: squat→deadlift→bench, heavy before volume; taxing work first.
+- `autoFillAccessories.ts`: never main lifts/variants; actively_confirmed=false, so EAk/push see only real data.

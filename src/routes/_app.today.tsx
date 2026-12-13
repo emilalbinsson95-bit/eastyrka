@@ -5,6 +5,7 @@ import { firstSetInstruction } from "@/lib/pushPresentation";
 import { BULK_LOG_MIN_SETS, isOverRpeCap, isPercentRow, loggedRpeText, maxRepsAtPlannedLoad, maxRepsInstruction, rpeCapReducedKg, rpeRequired } from "@/lib/percentRows";
 import { previousRepRecord, useMaxRepsLogs } from "@/components/RepRecords";
 import { compLiftKey } from "@/lib/liftIdentity";
+import { accessoryFillRows } from "@/lib/autoFillAccessories";
 import { BUILDER_DEFAULT_STEP_KG, BUILDER_LAST_SET_RPE, BUILDER_RPE, builderTarget, builderTargetMet, lastTimeText, type BuilderLogSet, type BuilderTarget } from "@/lib/builderExercises";
 import { START_WEIGHT_TOLERANCE_KG } from "@/lib/pushProgression";
 import { WarmupReferenceFields } from "@/components/WarmupReferenceFields";
@@ -695,6 +696,11 @@ function PlannedSessionCard({
               />
             );
           })}
+        <FillAccessoriesButton
+          rows={accessoryFillRows(session.planned_exercises, (e) => matchLogs(e as PlannedExercise).length, athleteId, dateStr)}
+          athleteId={athleteId}
+          dateStr={dateStr}
+        />
         <AddExtraExerciseInline athleteId={athleteId} dateStr={dateStr} />
         {allDone && <SessionFeedbackRow athleteId={athleteId} dateStr={dateStr} />}
         {inProgress && <PauseSessionRow sessionId={session.id} athleteId={athleteId} />}
@@ -1515,6 +1521,29 @@ function StartTodayRow({
       >
         <Plus className="mr-1 h-3.5 w-3.5" />
         {mutation.isPending ? "Flyttar…" : "Kör i dag"}
+      </Button>
+    </div>
+  );
+}
+
+function FillAccessoriesButton({ rows, athleteId, dateStr }: { rows: ReturnType<typeof accessoryFillRows>; athleteId: string; dateStr: string }) {
+  const queryClient = useQueryClient();
+  const m = useMutation({
+    mutationFn: async () => (await insertLogsOrQueue(rows)).queued,
+    onSuccess: (queued) => {
+      if (queued) toast.message("Ingen täckning – seten är sparade i telefonen och skickas automatiskt.");
+      toast.success(`${rows.length} assistansset ifyllda som planerat. Ändra med pennan om något blev annorlunda.`);
+      queryClient.invalidateQueries({ queryKey: ["logs-today", athleteId, dateStr] });
+      queryClient.invalidateQueries({ queryKey: ["week-logs", athleteId] });
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
+  if (rows.length === 0) return null;
+  return (
+    <div className="rounded-lg border border-dashed p-3 space-y-2">
+      <p className="text-xs text-muted-foreground">Gjorde du assistansövningarna som planerat? Fyll i dem med ett tryck. Huvudlyften loggar du själv.</p>
+      <Button variant="outline" size="sm" className="w-full" disabled={m.isPending} onClick={() => m.mutate()}>
+        Fyll i assistans ({rows.length} set)
       </Button>
     </div>
   );

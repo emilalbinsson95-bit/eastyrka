@@ -131,3 +131,40 @@ describe("applyWeeklyLoadPush", () => {
     expect(applyWeeklyLoadPush([wk(1, "working"), w], 0)[1].sessions[0].exercises[0].target_weight_kg).toBe(100);
   });
 });
+
+describe("load suggestions focus on squat, bench and deadlift", () => {
+  const row = (exercise: string) => ({ exercise, target_sets: 3, target_reps: 5, target_rpe: 7, intensity_metric: "rpe" as const });
+  const week = (exercises: ReturnType<typeof row>[]): TemplateWeek => ({ week_index: 1, kind: "working", label: "1", sessions: [{ day_of_week: 1, title: "A", exercises }] });
+  const baselines = [
+    { exercise: "Knäböj", one_rm_kg: 200 },
+    { exercise: "Bench Press", one_rm_kg: 100 },
+    { exercise: "Conventional Deadlift", one_rm_kg: 250 },
+  ];
+
+  it.each(["Leg press", "Dumbbell bench press", "Romanian deadlift", "Chest-supported row", "Snatch grip hold"])("never suggests a load for %s even with its own baseline", (exercise) => {
+    const own = [...baselines, { exercise, one_rm_kg: 100 }];
+    expect(suggestedOneRm(row(exercise), own)).toBeNull();
+    expect(all(fillSuggestedLoads([week([row(exercise)])], own)[0])[0].target_weight_kg).toBeUndefined();
+    const adjustment: Adjustment = { id: "loads", kind: "loads", title: "", effect: "", reason: "", severity: "info", defaultOn: true };
+    expect(all(applyAdjustments([week([row(exercise)])], [adjustment], { ...history, baselines: own })[0])[0].target_weight_kg).toBeUndefined();
+  });
+
+  it("keeps alias-matched main-lift RPE weights and conventional stance correct", () => {
+    const out = fillSuggestedLoads([week([row("Back squat"), row("Bench press"), row("Deadlift")])], baselines);
+    expect(all(out[0]).map((e) => e.target_weight_kg)).toEqual([157.5, 77.5, 197.5]);
+    expect(suggestedOneRm(row("Sumo deadlift"), baselines)).toBeNull();
+  });
+
+  it("keeps RIR prescriptions on the same RTS calculation", () => {
+    const w = week([row("Back squat")]);
+    w.sessions[0].exercises[0] = { ...row("Back squat"), intensity_metric: "rir", target_rpe: undefined, target_rir: 3 };
+    expect(all(fillSuggestedLoads([w], baselines)[0])[0].target_weight_kg).toBe(157.5);
+  });
+
+  it("preserves explicit accessory weights without weekly increases", () => {
+    const w = week([row("Leg press")]);
+    w.sessions[0].exercises[0].target_weight_kg = 100;
+    const out = applyWeeklyLoadPush(fillSuggestedLoads([w, { ...w, week_index: 2 }], baselines), 0);
+    expect(out.map((w) => all(w)[0].target_weight_kg)).toEqual([100, 100]);
+  });
+});

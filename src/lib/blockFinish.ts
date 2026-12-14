@@ -1,6 +1,6 @@
 /**
  * Last generator step before saving (after push): makes the light weeks agree
- * with themselves and gives every RPE/RIR row a suggested weight when the
+ * with themselves and gives main-lift RPE/RIR rows a suggested weight when the
  * athlete has a usable max.
  *
  * - Ramp-in weeks: no row above RPE 7 and no partials/failure, so rows added
@@ -13,6 +13,7 @@
  */
 import { resolveVariantExercise, exerciseNameKey } from "@/lib/exerciseVariants";
 import { isCompLift } from "@/lib/liftIdentity";
+import { liftFamily } from "@/lib/exerciseOrder";
 import { prescribedWeightKg } from "@/lib/intensity";
 import { matchBaseline, type HistBaseline } from "@/lib/individualisation";
 import type { TemplateExercise, TemplateWeek } from "@/lib/strengthTemplates";
@@ -113,6 +114,7 @@ function parentBaseline(parent: Parent, e: TemplateExercise, baselines: HistBase
 
 /** Estimated max for a row: own baseline/history first, then a share of the comp lift. */
 export function suggestedOneRm(e: TemplateExercise, baselines: HistBaseline[], style: "sumo" | "conventional" | null = null): number | null {
+  if (liftFamily(e) === 3) return null;
   const own = matchBaseline(e, baselines);
   if (own) return Number(own.one_rm_kg);
   const key = exerciseNameKey(resolveVariantExercise(e.exercise, e.variation).exercise);
@@ -164,6 +166,7 @@ export function applyWeeklyLoadPush(weeks: TemplateWeek[], rampWeeks: number, st
         ...s,
         exercises: s.exercises.map((src) => {
           const e = src as Push;
+          if (liftFamily(e) === 3) return e;
           if (e.target_weight_kg == null || e.target_weight_kg <= 0) return e;
           if (e.target_pct != null || e.push_main || e.push_lift || e.builder_lift || /teknik|technique/i.test(e.notes ?? "")) return e;
           return { ...e, target_weight_kg: Math.round((e.target_weight_kg * factor) / 2.5) * 2.5 };

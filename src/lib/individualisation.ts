@@ -1,5 +1,6 @@
 import { isOneAndHalfRep, oneAndHalfParent, ONE_AND_HALF_LOAD_FACTOR, resolveVariantExercise, setVolumeWeight } from "@/lib/exerciseVariants";
 import { baselineExerciseKey } from "@/lib/eakoefficient";
+import { liftFamily } from "@/lib/exerciseOrder";
 // Individualisation engine for auto-generated strength plans.
 //
 // Takes an athlete's recent history (training logs, readiness surveys, 1RM
@@ -443,6 +444,7 @@ function countLoadableExercises(weeks: TemplateWeek[], baselines: HistBaseline[]
   for (const w of weeks) {
     for (const s of w.sessions) {
       for (const e of s.exercises) {
+        if (liftFamily(e) === 3) continue;
         const key = normName(e.exercise);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -777,7 +779,7 @@ export function applyAdjustments(
               next.target_rir = clamp(Math.round(next.target_rir - rpeDelta), 0, 6);
             }
           }
-          if (doLoads && next.target_pct == null) {
+          if (doLoads && liftFamily(next) !== 3 && next.target_pct == null) {
             // 1.5-reps: load from the main lift's 1RM with a −20 % cut.
             const oneHalf = isOneAndHalfRep(e.exercise, e.variation);
             const parent = oneHalf ? oneAndHalfParent(e.exercise) : null;

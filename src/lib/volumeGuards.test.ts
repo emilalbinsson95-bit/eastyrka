@@ -55,4 +55,8 @@ describe("volymvakter räknar bara hårda set (procentrader)", () => {
     const out = applyVolumeGuards(week([[heavy]]));
     expect(out[0].sessions[0].exercises[0].target_sets).toBe(compSetCap(5));
   });
+  it("tillåter 8 × 6 men stoppar 9 × 6 i ett arbetsblock", () => {
+    expect(applyVolumeGuards(week([[row("Back squat", 8, 6)]]))[0].sessions[0].exercises[0].target_sets).toBe(8);
+    expect(applyVolumeGuards(week([[row("Back squat", 9, 6)]]))[0].sessions[0].exercises[0].target_sets).toBe(8);
+  });
 });

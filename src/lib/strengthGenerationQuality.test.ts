@@ -6,6 +6,19 @@ import { applyDeadliftStyle, applyWeakPoints } from "./weakPoints";
 import { applySetProtocols, DEFAULT_SET_PROTOCOLS } from "./setProtocols";
 const history: HistoryInputs = { today: "2026-10-10", logs: [], readiness: [], baselines: [{ exercise: "Back squat", one_rm_kg: 200 }, { exercise: "Bench press", one_rm_kg: 140 }, { exercise: "Deadlift", one_rm_kg: 240 }], unavailability: [] };
 describe("strength generation quality", () => {
+  it("gives standard powerlifting a higher SBD baseline without changing deload", () => {
+    const weeks = STRENGTH_TEMPLATES.find((t) => t.id === "standard-pl")!.buildWeeks(4);
+    const volumes = weeks.filter((w) => w.kind === "working").map((w) =>
+      (["squat", "horizontal-press", "hinge"] as const).map((cat) =>
+        w.sessions.flatMap((s) => s.exercises).filter((e) => volumeCategory(e) === cat).reduce((n, e) => n + e.target_sets, 0),
+      ),
+    );
+    expect(volumes).toEqual([[9, 12, 8], [10, 13, 9], [10, 13, 9]]);
+    const deload = weeks.find((w) => w.kind === "deload")!;
+    const deloadSets = deload.sessions.flatMap((s) => s.exercises).filter((e) => ["squat", "horizontal-press", "hinge"].includes(volumeCategory(e)));
+    expect(deloadSets.every((e) => e.target_sets === 2)).toBe(true);
+  });
+
   it("caps row, pulldown and overhead assistance under stacked volume increases", () => {
     for (const t of STRENGTH_TEMPLATES.filter(t => !t.skipVolumeFloors)) for (let days = t.minDays; days <= t.maxDays; days++) {
       const base = enforceTemplateFloors(t.buildWeeks(days));

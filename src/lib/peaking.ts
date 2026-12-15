@@ -1,6 +1,5 @@
 // Strength-specific taper evidence informs the range; the exact curve is a SETPOINT coaching default, not an RTS formula.
 import { differenceInCalendarDays, parseISO } from "date-fns";
-import { compSetCap } from "@/lib/volumeGuards";
 import { dailyE1RM } from "@/lib/eakoefficient";
 import { compLiftKey, isCompLift } from "@/lib/liftIdentity";
 import {
@@ -351,9 +350,10 @@ function mainExercises(
         : "Top set by feel — no 1RM on file yet.",
   });
 
-  // Cap back-offs at the realism cap for the rep range so a high-volume
-  // athlete never gets an unrealistic peaking session (e.g. 10×4 deadlift).
-  const backoffs = Math.min(total - 1, compSetCap(cfg.backoffReps) - 1);
+  // Peaking keeps its established, lower backoff cap even though working
+  // blocks now allow higher-set elite sessions.
+  const peakCap = cfg.backoffReps <= 3 ? 8 : cfg.backoffReps <= 4 ? 7 : 6;
+  const backoffs = Math.min(total - 1, peakCap - 1);
   if (backoffs > 0) {
     out.push({
       exercise: info.name,

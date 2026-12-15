@@ -17,8 +17,8 @@ describe("approved generator safeguards", () => {
       expect(output).toBeGreaterThanOrEqual(previous-1e-9); previous=output;
     }
   });
-  it("uses 8/7/6 competition lift caps for 1/4/5 reps", () => {
-    expect(compSetCap(1)).toBe(8); expect(compSetCap(4)).toBe(7); expect(compSetCap(5)).toBe(6);
+  it("uses 10/9/8 competition lift caps for 1/4/5 reps", () => {
+    expect(compSetCap(1)).toBe(10); expect(compSetCap(4)).toBe(9); expect(compSetCap(5)).toBe(8);
   });
   it("keeps the 30-set ceiling in deload, taper, peak and runner strength", () => {
     for(const kind of ["deload","taper","peak","working"] as const) {

@@ -63,4 +63,14 @@ describe("applyBlockVolume", () => {
       expect(applyBlockVolume(weeks, [upEval("squat")]).weeks).toEqual(weeks);
     }
   });
+
+  it("allows growth to eight sets in a session but not beyond", () => {
+    const seven = applyBlockVolume([wk([sess([ex("Back squat", 6)])])], [upEval("squat")]).weeks;
+    expect(seven[0].sessions[0].exercises[0].target_sets).toBe(7);
+    const eight = applyBlockVolume(seven, [upEval("squat")]).weeks;
+    expect(eight[0].sessions[0].exercises[0].target_sets).toBe(8);
+    const stopped = applyBlockVolume(eight, [upEval("squat")]);
+    expect(stopped.weeks[0].sessions[0].exercises[0].target_sets).toBe(8);
+    expect(stopped.warnings).toHaveLength(1);
+  });
 });

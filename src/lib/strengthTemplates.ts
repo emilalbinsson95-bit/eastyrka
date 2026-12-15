@@ -471,7 +471,7 @@ function standardPowerlifting(daysPerWeek: number): TemplateWeek[] {
   return [1, 2, 3, 4].map((w) => {
     const isDeload = w === 4;
     const label = isDeload ? "Deload" : `Accumulation ${w}`;
-    const mainSets = isDeload ? 2 : w === 1 ? 3 : 4;
+    const mainSets = isDeload ? 2 : w === 1 ? 4 : 5;
     const mainReps = isDeload ? 3 : w === 3 ? 3 : 5;
 
     const base: Omit<TemplateSession, "day_of_week">[] = [
@@ -488,14 +488,14 @@ function standardPowerlifting(daysPerWeek: number): TemplateWeek[] {
         title: "Deadlift + Bench (volume)",
         exercises: [
           { exercise: "Deadlift", variation: "Competition stance", target_sets: mainSets, target_reps: mainReps, target_rpe: rpe(w), intensity_metric: "rpe", notes: "Reset each rep. Cut set if bar speed drops." },
-          { exercise: "Bench press", variation: "Touch-and-go", target_sets: isDeload ? 2 : 4, target_reps: 8, target_rpe: rpe(w, -1), intensity_metric: "rpe" },
+          { exercise: "Bench press", variation: "Touch-and-go", target_sets: isDeload ? 2 : 5, target_reps: 8, target_rpe: rpe(w, -1), intensity_metric: "rpe" },
           ...armsAccessory(w),
         ],
       },
       {
         title: "Squat (volume) + Bench variation",
         exercises: [
-          { exercise: "Back squat", variation: "Pause squat / tempo", target_sets: isDeload ? 2 : 4, target_reps: 5, target_rpe: rpe(w, -1), intensity_metric: "rpe", notes: "3s pause in the hole. ~85% of comp top set." },
+          { exercise: "Back squat", variation: "Pause squat / tempo", target_sets: isDeload ? 2 : 5, target_reps: 5, target_rpe: rpe(w, -1), intensity_metric: "rpe", notes: "3s pause in the hole. ~85% of comp top set." },
           { exercise: "Close-grip bench", target_sets: isDeload ? 2 : 3, target_reps: 8, target_rpe: rpe(w, -1), intensity_metric: "rpe" },
           ...backAccessory(w),
         ],
@@ -503,7 +503,7 @@ function standardPowerlifting(daysPerWeek: number): TemplateWeek[] {
       {
         title: "Deadlift variation + Overhead",
         exercises: [
-          { exercise: "Deficit deadlift", target_sets: isDeload ? 2 : 3, target_reps: 5, target_rpe: rpe(w, -1), intensity_metric: "rpe", notes: "1-2 inch deficit. Off the floor emphasis." },
+          { exercise: "Deficit deadlift", target_sets: isDeload ? 2 : 4, target_reps: 5, target_rpe: rpe(w, -1), intensity_metric: "rpe", notes: "1-2 inch deficit. Off the floor emphasis." },
           { exercise: "Overhead press", target_sets: 3, target_reps: 8, target_rpe: rpe(w, -0.5), intensity_metric: "rpe" },
           ...armsAccessory(w),
         ],

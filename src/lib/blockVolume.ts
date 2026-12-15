@@ -16,7 +16,7 @@ import { compLiftKey } from "@/lib/liftIdentity";
 export type Lift = "squat" | "bench" | "deadlift";
 export type VolumeTolerance = "low" | "normal" | "high";
 export const LIFT_CAT: Record<Lift, string> = { squat: "squat", bench: "horizontal-press", deadlift: "hinge" };
-export const SESSION_LIFT_LIMIT = 6;
+export const SESSION_LIFT_LIMIT = 8;
 const MIN_SESSIONS = 4;
 
 /** Over-warm / opener singles are neural practice, never volume candidates. */
@@ -77,7 +77,7 @@ export function evaluateBlock(
 /**
  * Add/remove sets per week on the competition lift (fallback: first exercise
  * of the category). Added sets go to existing sessions; once a session reaches
- * ~6 working sets on the lift the set is not added and a warning is returned
+ * ~8 working sets on the lift the set is not added and a warning is returned
  * suggesting another day or spreading the volume. `weeklyCap` is the coach's
  * total weekly ceiling per lift.
  */

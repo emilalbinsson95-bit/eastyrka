@@ -24,7 +24,7 @@ const isLight = (w: TemplateWeek) =>
   /löparstyrka/i.test(`${w.label} ${(w as { notes?: string }).notes ?? ""}`);
 
 export function compSetCap(reps: number): number {
-  return reps <= 3 ? 8 : reps <= 4 ? 7 : 6;
+  return reps <= 3 ? 10 : reps <= 4 ? 9 : 8;
 }
 
 export function applyVolumeGuards(weeks: TemplateWeek[], profile: StrengthVolumeProfile = DEFAULT_STRENGTH_VOLUME): TemplateWeek[] {

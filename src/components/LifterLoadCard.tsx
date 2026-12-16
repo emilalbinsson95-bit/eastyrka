@@ -3,6 +3,8 @@ import { Gauge } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { loadResponse, type ResponseVerdict } from "@/lib/loadResponse";
+import type { ChartLog } from "@/lib/chartMetrics";
 import { LOAD_LIFTS, lifterLoadStatus, weekLabel, weeklyLifterLoad, type LoadLift, type LoadSet, type LoadZone } from "@/lib/strengthLoad";
 
 const LIFT_LABEL: Record<LoadLift, string> = { squat: "Böj", bench: "Bänk", deadlift: "Mark", accessory: "Assistans" };
@@ -18,7 +20,44 @@ const ZONE: Record<LoadZone, { label: string; help: string; color: string }> = {
 
 const fmt = (n: number) => n.toLocaleString("sv-SE", { maximumFractionDigits: 1 });
 
-export function LifterLoadCard({ logs }: { logs: LoadSet[] }) {
+const VERDICT: Record<ResponseVerdict, { label: string; help: string; color: string }> = {
+  insufficient: { label: "För lite att läsa av", help: "Det behövs sex veckors loggade set och mätpass i minst ett tävlingslyft både före och under de senaste två veckorna.", color: "bg-muted text-muted-foreground border-border" },
+  tooHard: { label: "Kan vara för hårt", help: "Belastningen har gått upp och den uppmätta styrkan har gått ned. Överväg färre set eller en lättare vecka.", color: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30" },
+  dropWithoutLoad: { label: "Styrkan sjunker utan högre belastning", help: "Träningen har inte ökat, så orsaken finns troligen utanför passen. Fråga om sömn, stress och mat.", color: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30" },
+  tolerating: { label: "Tål den högre belastningen", help: "Belastningen har gått upp och styrkan håller sig eller ökar.", color: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30" },
+  responding: { label: "Svarar bra", help: "Styrkan ökar på ungefär samma belastning som tidigare.", color: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30" },
+  steady: { label: "Inget tydligt utslag", help: "Varken belastning eller styrka har rört sig tillräckligt för att säga något.", color: "bg-muted text-muted-foreground border-border" },
+};
+const COMP_LABEL = { squat: "Böj", bench: "Bänk", deadlift: "Mark" } as const;
+const signed = (n: number, digits = 1) => `${n > 0 ? "+" : ""}${n.toLocaleString("sv-SE", { maximumFractionDigits: digits })}`;
+
+function LoadResponseSection({ logs, readiness }: { logs: ChartLog[]; readiness: { date: string; daily_form: number | null }[] }) {
+  const r = useMemo(() => loadResponse(logs, readiness), [logs, readiness]);
+  const v = VERDICT[r.verdict];
+  return (
+    <div className="space-y-2 rounded-lg border border-border p-3" data-testid="load-response">
+      <div className="text-xs uppercase tracking-wide text-muted-foreground">Svar på belastningen · bara coach</div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className={cn("inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold", v.color)}>{v.label}</div>
+        <p className="text-sm text-muted-foreground">{v.help}</p>
+      </div>
+      <ul className="space-y-1 text-sm">
+        <li>Belastning senaste två veckorna: {r.loadRatio != null ? `${signed(Math.round((r.loadRatio - 1) * 100), 0)} % mot de fyra veckorna innan` : "för lite att jämföra med"}</li>
+        {r.lifts.map((l) => (
+          <li key={l.key}>{COMP_LABEL[l.lift]} ({l.exercise}): beräknat max {signed(l.changePct)} % · {l.recentSessions} mätpass mot {l.earlierSessions}</li>
+        ))}
+        <li>
+          Dagsform: {r.formChange != null ? `${signed(r.formChange)} mot det vanliga${r.formSupports ? ", pekar åt samma håll som en för hård period" : ""}` : "för få svar"}
+        </li>
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        Styrkan avgör utslaget; ändringar under 2 % räknas som brus. Dagsformen visas bara som stöd. Inget i programmet ändras av det här.
+      </p>
+    </div>
+  );
+}
+
+export function LifterLoadCard({ logs, readiness = [], coachView = false }: { logs: (LoadSet & ChartLog)[]; readiness?: { date: string; daily_form: number | null }[]; coachView?: boolean }) {
   const { weeks, status } = useMemo(() => ({ weeks: weeklyLifterLoad(logs, 8), status: lifterLoadStatus(logs) }), [logs]);
   const zone = ZONE[status.zone];
   const data = weeks.map((w) => ({ label: weekLabel(w.weekStart), Böj: w.squat, Bänk: w.bench, Mark: w.deadlift, Assistans: w.accessory }));
@@ -60,6 +99,8 @@ export function LifterLoadCard({ logs }: { logs: LoadSet[] }) {
             );
           })}
         </div>
+
+        {coachView ? <LoadResponseSection logs={logs} readiness={readiness} /> : null}
 
         <div className="h-56 w-full">
           <ResponsiveContainer width="100%" height="100%">

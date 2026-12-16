@@ -170,9 +170,12 @@ export const TRAINING_STATUS_THRESHOLD = 20;
 export function StatsDashboard({
   athleteId,
   athleteName,
+  coachView = false,
 }: {
   athleteId: string;
   athleteName?: string;
+  /** Coach-only readings (load response) stay out of the athlete's own view. */
+  coachView?: boolean;
 }) {
   const logsQuery = useQuery({
     queryKey: ["stats-logs", athleteId],
@@ -280,7 +283,7 @@ export function StatsDashboard({
         </p>
       </div>
 
-      {isLifterOnly(endurance) ? <LifterLoadCard logs={logs} /> : <TrainingStatusCard logs={logs} endurance={endurance} feedback={feedbackQuery.data ?? []} />}
+      {isLifterOnly(endurance) ? <LifterLoadCard logs={logs} readiness={readiness} coachView={coachView} /> : <TrainingStatusCard logs={logs} endurance={endurance} feedback={feedbackQuery.data ?? []} />}
       <EAkoefficientCard logs={logs} baselines={baselines} readiness={readiness} />
       <WeekInNumbersCard logs={logs} endurance={endurance} />
       <MesoSummaryCard logs={logs} mesocycles={mesocycles} />

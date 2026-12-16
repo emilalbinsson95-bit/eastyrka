@@ -49,6 +49,7 @@ function AthleteStatsPage() {
         </p>
       </div>
       <StatsDashboard
+        coachView
         athleteId={athleteId}
         athleteName={profile.data?.full_name ?? undefined}
       />

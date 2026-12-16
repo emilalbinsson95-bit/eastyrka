@@ -50,7 +50,7 @@
 - Represent own season blocks with `templateId: "manual"` and `manualWeeks`; create draft mesocycles and reuse the week/session editor without generator logic, so coaches control prescriptions.
 <!-- LOVABLE:END -->
 - D0 peak weeks start on their first session (zero-based days).
-- `resizeTemplateWeeks` sizes blocks before modifiers; RPE waves stretch over all working weeks (hardest last); deload is coach opt-in.
+- `resizeTemplateWeeks` runs before modifiers; template and RPE wave stretch over all working weeks (hardest last); deload opt-in.
 - EAk presets (`eakStrategy.ts`) write the same strategy columns; generator EAk advice (`eakStatus.ts`) only fills coach-chosen set deltas, so nothing bypasses coach approval.
 - Metrics: liftMetrics.ts; % rows: percentRows.ts (no protocols; guards skip light rows).
 - RPE is NULL only on % rows and Calgary backoffs; readers use `isRatedRpe`.

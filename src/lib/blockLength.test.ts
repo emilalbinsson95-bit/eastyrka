@@ -26,6 +26,22 @@ describe("block length", () => {
   it("longer blocks never exceed the template's hardest week", () => {
     expect(maxRpe(resizeTemplateWeeks(base, 9, false))).toBe(maxRpe(base));
   });
+  it("a four-week block climbs every week and ends on the template's hardest week", () => {
+    const w = resizeTemplateWeeks(base, 4, false);
+    const squat = w.map((x) => x.sessions[0]!.exercises[0]!);
+    expect(squat.map((e) => e.target_rpe)).toEqual([7, 7.5, 8, 8.5]);
+    expect(squat.map((e) => `${e.target_sets}x${e.target_reps}`)).toEqual(["4x5", "5x5", "5x4", "5x3"]);
+    expect(w[3]!.sessions).toEqual(base[2]!.sessions);
+    expect(w.map((x) => x.label)).toEqual(["Accumulation 1", "Accumulation 2", "Accumulation 3", "Accumulation 4"]);
+  });
+  it("long blocks never restart: effort only rises, accessories included", () => {
+    for (const n of [5, 6, 8, 12]) {
+      const w = resizeTemplateWeeks(base, n, false);
+      const rows = w.map((x) => x.sessions.flatMap((s) => s.exercises.map((e) => e.target_rpe ?? 0)));
+      for (let i = 1; i < n; i++) rows[i]!.forEach((rpe, k) => expect(rpe).toBeGreaterThanOrEqual(rows[i - 1]![k]!));
+      expect(w[n - 1]!.sessions).toEqual(base[2]!.sessions);
+    }
+  });
   it("deload can be turned off", () => {
     const w = resizeTemplateWeeks(base, 5, false);
     expect(w).toHaveLength(5);

@@ -29,6 +29,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { EakDecisionPanel } from "@/components/EakDecisionPanel";
+import { deloadAdvice, loadResponse, type DeloadLevel } from "@/lib/loadResponse";
 
 export const Route = createFileRoute("/coach/")({
   head: () => ({
@@ -59,9 +60,16 @@ interface AthleteRow {
   last_form: number | null;
   lift_eaks: ReturnType<typeof latestChartStrength>;
   eak_signals: Map<string, { status: string; pending: boolean }> | null;
+  deload: DeloadLevel;
 }
 
 const LIFT_CHIP: Record<string, string> = { squat: "Knäböj", bench: "Bänk", deadlift: "Mark" };
+
+const DELOAD_CHIP: Partial<Record<DeloadLevel, { label: string; cls: string }>> = {
+  recommended: { label: "Avlastning bör övervägas", cls: "bg-rose-500/15 text-rose-600 dark:text-rose-400" },
+  lighter: { label: "Bevaka: lättare pass", cls: "bg-amber-500/15 text-amber-600 dark:text-amber-400" },
+  recovery: { label: "Kolla återhämtningen", cls: "bg-amber-500/15 text-amber-600 dark:text-amber-400" },
+};
 
 const SIGNAL_CHIP: Record<string, { label: string; cls: string }> = {
   green: { label: "Enligt plan", cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
@@ -109,7 +117,7 @@ function CoachRosterPage() {
 
       const { data: recentLogs, error: logsError } = await supabase
         .from("training_logs")
-        .select("athlete_id, date, exercise, variation, set_number, reps, weight_kg, rpe, is_warmup_reference, is_technique")
+        .select("athlete_id, date, exercise, variation, set_number, reps, weight_kg, rpe, rir, is_warmup_reference, is_technique")
         .in("athlete_id", athleteIds)
         .gte("date", sinceIso)
         .order("date", { ascending: false })
@@ -129,22 +137,27 @@ function CoachRosterPage() {
         baselineMap.set(b.athlete_id, m);
       }
 
-      const latestByAthlete = new Map<string, { date: string | null; points: ReturnType<typeof latestChartStrength> }>();
+      const latestByAthlete = new Map<string, { date: string | null; points: ReturnType<typeof latestChartStrength>; logs: Parameters<typeof loadResponse>[0] }>();
       for (const id of athleteIds) {
-        const logs = (recentLogs ?? []).filter(l => l.athlete_id === id).map(l => ({ ...l, weight_kg: Number(l.weight_kg), rpe: Number(l.rpe) }));
+        const logs = (recentLogs ?? []).filter(l => l.athlete_id === id).map(l => ({ ...l, weight_kg: Number(l.weight_kg), rpe: Number(l.rpe), rir: l.rir == null ? null : Number(l.rir) }));
         const points = latestChartStrength(logs, baselineMap.get(id) ?? {}).filter(p => isReadinessLift(p.exercise, p.variation));
-        latestByAthlete.set(id, { date: logs.map(l => l.date).sort().at(-1) ?? null, points });
+        latestByAthlete.set(id, { date: logs.map(l => l.date).sort().at(-1) ?? null, points, logs });
       }
 
-      // 4. Latest daily form from readiness surveys
+      // 4. Latest daily form plus the comparison window used by deload advice.
+      const formSince = new Date();
+      formSince.setDate(formSince.getDate() - 34);
       const { data: surveys } = await supabase
         .from("readiness_surveys")
         .select("athlete_id, date, daily_form")
         .in("athlete_id", athleteIds)
+        .gte("date", formSince.toISOString().slice(0, 10))
         .order("date", { ascending: false })
-        .limit(500);
+        .limit(1000);
       const formMap = new Map<string, number>();
+      const formHistory = new Map<string, { date: string; daily_form: number | null }[]>();
       for (const s of surveys ?? []) {
+        formHistory.set(s.athlete_id, [...(formHistory.get(s.athlete_id) ?? []), { date: s.date, daily_form: s.daily_form == null ? null : Number(s.daily_form) }]);
         if (formMap.has(s.athlete_id) || s.daily_form == null) continue;
         formMap.set(s.athlete_id, Number(s.daily_form));
       }
@@ -184,6 +197,7 @@ function CoachRosterPage() {
           last_form: formMap.get(id) ?? null,
           lift_eaks: latest?.points ?? [],
           eak_signals: signalMap.get(id) ?? null,
+          deload: deloadAdvice(loadResponse(latest?.logs ?? [], formHistory.get(id) ?? [])),
         };
       });
 
@@ -195,6 +209,8 @@ function CoachRosterPage() {
   const qc = useQueryClient();
 
   const signalRank = (a: AthleteRow): number => {
+    if (a.deload === "recommended") return -2;
+    if (a.deload === "lighter") return -1;
     if (!a.eak_signals) return 4;
     const sigs = Array.from(a.eak_signals.values());
     const pending = sigs.filter((s) => s.pending);
@@ -215,6 +231,7 @@ function CoachRosterPage() {
         (a.tag ?? "").toLowerCase().includes(q),
     );
   }, [athletes, searchQuery]);
+  const deloadAlerts = athletes.filter((a) => a.deload === "recommended");
 
   const updateTagMutation = useMutation({
     mutationFn: async ({ athleteId, tag }: { athleteId: string; tag: string }) => {
@@ -302,6 +319,19 @@ function CoachRosterPage() {
         </Card>
       )}
 
+      {deloadAlerts.length > 0 && (
+        <div role="alert" data-testid="deload-alerts" className="flex gap-3 rounded-lg border border-rose-500/40 bg-rose-500/10 p-4">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
+          <div className="min-w-0 space-y-1">
+            <p className="font-semibold">Avlastning bör övervägas</p>
+            <p className="text-sm text-muted-foreground">Belastning och styrkesvar pekar åt samma håll. Öppna statistiken innan du ändrar planen:</p>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium">
+              {deloadAlerts.map((a) => <Link key={a.athlete_id} to="/coach/athletes/$athleteId/stats" params={{ athleteId: a.athlete_id }} className="text-primary underline-offset-4 hover:underline">{a.full_name ?? "Namnlös atlet"}</Link>)}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {filteredAthletes.map((a) => (
           <AthleteCard
@@ -334,12 +364,13 @@ function AthleteCard({
   const [tagInput, setTagInput] = useState(athlete.tag ?? "");
 
   const status = readinessFromEAk(athlete.last_eak ?? 0);
+  const deloadChip = DELOAD_CHIP[athlete.deload];
   const daysSince =
     athlete.last_log_date != null
       ? differenceInDays(new Date(), parseISO(athlete.last_log_date))
       : null;
   const needsAttention =
-    status === "exhausted" || (daysSince !== null && daysSince > 5);
+    athlete.deload === "recommended" || status === "exhausted" || (daysSince !== null && daysSince > 5);
 
   const handleSaveTag = () => {
     onUpdateTag(tagInput);
@@ -442,6 +473,7 @@ function AthleteCard({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
+          {deloadChip && <p className={cn("rounded-md px-2 py-1.5 text-xs font-semibold", deloadChip.cls)}>{deloadChip.label}</p>}
           <div className="space-y-2" aria-label="EAk per lyft">
             {athlete.lift_eaks.length === 0 ? <p className="text-xs text-muted-foreground">Mätpass saknas</p> : athlete.lift_eaks.map(p => <div key={p.key} className="flex flex-wrap justify-between gap-1 text-xs">
               <span>{p.exercise}{p.variation ? ` · ${p.variation}` : ""}</span>

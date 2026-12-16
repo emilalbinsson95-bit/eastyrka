@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadResponse } from "./loadResponse";
+import { deloadAdvice, loadResponse } from "./loadResponse";
 
 const anchor = new Date("2026-12-16T12:00:00");
 let n = 0;
@@ -55,5 +55,52 @@ describe("load response", () => {
     expect(fine.formSupports).toBe(true);
     expect(fine.verdict).toBe("steady");
     expect(loadResponse(block(200, 190, 10, 15), days(6, 0, 5), anchor).formChange).toBeNull();
+  });
+});
+
+describe("deload advice", () => {
+  it("recommends a deload after repeated measured drops during higher load", () => {
+    const r = loadResponse(block(200, 190, 10, 15), [], anchor);
+    expect(r.lifts[0]?.recentSessions).toBe(2);
+    expect(deloadAdvice(r)).toBe("recommended");
+  });
+
+  it("recommends a deload when two lifts drop, even without daily-form answers", () => {
+    const logs = [
+      ...block(200, 190, 6, 20).filter((l) => l.date !== RECENT[1]),
+      ...block(120, 114, 6, 20, "Bench press").filter((l) => l.date !== RECENT[1]),
+      ...block(220, 220, 4, 6, "Deadlift"),
+    ];
+    const r = loadResponse(logs, [], anchor);
+    expect(r.lifts.filter((l) => l.recentSessions === 1)).toHaveLength(2);
+    expect(deloadAdvice(r)).toBe("recommended");
+  });
+
+  it("uses worse daily form as support for one thin strength reading", () => {
+    const logs = block(200, 190, 10, 30).filter((l) => l.date !== RECENT[1]);
+    const days = (from: number, to: number, form: number) =>
+      Array.from({ length: from - to + 1 }, (_, i) => ({ date: new Date(anchor.getTime() - (to + i) * 864e5).toISOString().slice(0, 10), daily_form: form }));
+    const r = loadResponse(logs, [...days(34, 7, 7), ...days(6, 0, 5)], anchor);
+    expect(r.lifts[0]?.recentSessions).toBe(1);
+    expect(deloadAdvice(r)).toBe("recommended");
+  });
+
+  it("suggests only a lighter session for one drop without supporting evidence", () => {
+    const logs = block(200, 190, 10, 30).filter((l) => l.date !== RECENT[1]);
+    const r = loadResponse(logs, [], anchor);
+    expect(r.verdict).toBe("tooHard");
+    expect(deloadAdvice(r)).toBe("lighter");
+  });
+
+  it("does not recommend a deload for high load with held strength", () => {
+    expect(deloadAdvice(loadResponse(block(200, 200, 10, 15), [], anchor))).toBe("notNow");
+  });
+
+  it("points to recovery when strength drops without higher load", () => {
+    expect(deloadAdvice(loadResponse(block(200, 190, 10, 10), [], anchor))).toBe("recovery");
+  });
+
+  it("stays silent when there is not enough comparison data", () => {
+    expect(deloadAdvice(loadResponse([], [], anchor))).toBe("insufficient");
   });
 });

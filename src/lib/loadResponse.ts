@@ -25,6 +25,23 @@ export interface LoadResponse {
   formSupports: boolean;
 }
 
+export type DeloadLevel = "insufficient" | "recommended" | "lighter" | "recovery" | "notNow";
+
+/**
+ * A deload needs more than an expensive week: measured strength must also be
+ * down. Ask for a full lighter week only with a repeated drop, drops in more
+ * than one lift, or worse daily form. One thin reading suggests a lighter next
+ * session instead. This is decision support; it never changes the plan.
+ */
+export function deloadAdvice(r: LoadResponse): DeloadLevel {
+  if (r.verdict === "insufficient") return "insufficient";
+  if (r.verdict === "dropWithoutLoad") return "recovery";
+  if (r.verdict !== "tooHard") return "notNow";
+  const down = r.lifts.filter((l) => l.changePct <= -RESPONSE_STRENGTH_PCT);
+  const repeatedDrop = down.some((l) => l.recentSessions >= 2);
+  return r.formSupports || down.length >= 2 || repeatedDrop ? "recommended" : "lighter";
+}
+
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 

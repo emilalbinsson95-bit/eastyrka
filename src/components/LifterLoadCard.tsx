@@ -3,7 +3,7 @@ import { Gauge } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { loadResponse, type ResponseVerdict } from "@/lib/loadResponse";
+import { deloadAdvice, loadResponse, type DeloadLevel, type ResponseVerdict } from "@/lib/loadResponse";
 import type { ChartLog } from "@/lib/chartMetrics";
 import { LOAD_LIFTS, lifterLoadStatus, weekLabel, weeklyLifterLoad, type LoadLift, type LoadSet, type LoadZone } from "@/lib/strengthLoad";
 
@@ -28,15 +28,28 @@ const VERDICT: Record<ResponseVerdict, { label: string; help: string; color: str
   responding: { label: "Svarar bra", help: "Styrkan ökar på ungefär samma belastning som tidigare.", color: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30" },
   steady: { label: "Inget tydligt utslag", help: "Varken belastning eller styrka har rört sig tillräckligt för att säga något.", color: "bg-muted text-muted-foreground border-border" },
 };
+const DELOAD: Record<DeloadLevel, { label: string; help: string; color: string }> = {
+  insufficient: { label: "För lite för avlastningsråd", help: "Logga några veckor till och minst ett jämförbart mätpass före och under perioden.", color: "border-border bg-muted/30" },
+  recommended: { label: "Avlastning bör övervägas", help: "Belastningen är högre och styrketappet är upprepat, finns i flera lyft eller stöds av sämre dagsform. Överväg en lättare vecka och följ upp de första arbetspassen efteråt.", color: "border-rose-500/40 bg-rose-500/10" },
+  lighter: { label: "Börja med ett lättare pass", help: "Belastningen är högre och styrkan har sjunkit, men underlaget är tunt. Lätta nästa pass och mät igen innan du ändrar hela veckan.", color: "border-amber-500/40 bg-amber-500/10" },
+  recovery: { label: "Kolla återhämtningen först", help: "Styrkan sjunker utan att träningsbelastningen har ökat. Fråga om sömn, stress, mat och sjukdom innan du avlastar.", color: "border-amber-500/40 bg-amber-500/10" },
+  notNow: { label: "Ingen avlastningssignal just nu", help: "Belastning och uppmätt styrka visar inte den kombination som motiverar en avlastningsvecka.", color: "border-border bg-muted/30" },
+};
 const COMP_LABEL = { squat: "Böj", bench: "Bänk", deadlift: "Mark" } as const;
 const signed = (n: number, digits = 1) => `${n > 0 ? "+" : ""}${n.toLocaleString("sv-SE", { maximumFractionDigits: digits })}`;
 
 function LoadResponseSection({ logs, readiness }: { logs: ChartLog[]; readiness: { date: string; daily_form: number | null }[] }) {
   const r = useMemo(() => loadResponse(logs, readiness), [logs, readiness]);
   const v = VERDICT[r.verdict];
+  const level = deloadAdvice(r);
+  const advice = DELOAD[level];
   return (
     <div className="space-y-2 rounded-lg border border-border p-3" data-testid="load-response">
       <div className="text-xs uppercase tracking-wide text-muted-foreground">Svar på belastningen · bara coach</div>
+      <div className={cn("space-y-1 rounded-md border p-3", advice.color)} data-testid="deload-advice" role={level === "recommended" ? "alert" : "status"}>
+        <p className="font-semibold">{advice.label}</p>
+        <p className="text-sm text-muted-foreground">{advice.help}</p>
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <div className={cn("inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold", v.color)}>{v.label}</div>
         <p className="text-sm text-muted-foreground">{v.help}</p>

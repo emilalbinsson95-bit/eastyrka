@@ -859,7 +859,7 @@ function DayCell({
                 e.stopPropagation();
                 onAdd(date);
               }}
-              className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-primary/10 hover:text-primary group-hover/day:opacity-100 focus:opacity-100"
+              className="rounded p-0.5 text-muted-foreground [@media(hover:hover)]:opacity-0 transition-opacity hover:bg-primary/10 hover:text-primary group-hover/day:opacity-100 focus:opacity-100"
               aria-label={t("calendar.addSession")}
               title={t("calendar.addSession")}
             >

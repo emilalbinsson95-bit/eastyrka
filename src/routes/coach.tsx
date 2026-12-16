@@ -118,10 +118,10 @@ function CoachNavLink({
     <Link
       to={to}
       activeOptions={{ exact: !!exact }}
-      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+      className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       activeProps={{
         className: cn(
-          "flex items-center gap-2 rounded-md px-3 py-2 text-sm bg-primary/10 text-primary font-medium",
+          "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm bg-primary/10 text-primary font-medium",
         ),
       }}
     >

@@ -439,7 +439,7 @@ function CycleDetailPage() {
               {format(parseISO(cycle.start_date), "MMM d, yyyy")}
             </p>
           </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <ShiftBlockDates cycleId={cycleId} athleteId={athleteId} weeks={weeks.filter((w): w is typeof w & { week_index: number } => w.week_index != null)} />
             <div className="flex items-center gap-1">
               <Label htmlFor="dpw" className="text-xs">Days/week</Label>
@@ -878,7 +878,7 @@ function WeekEditor({
         </Card>
       )}
 
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 
         {(() => {
           const slotDays = new Set<number>();
@@ -896,8 +896,8 @@ function WeekEditor({
                 .sort((a, b) => a.order_index - b.order_index)
             : [];
           return (
-            <Card key={day} className={!session ? "border-dashed" : undefined}>
-              <CardHeader className="pb-2">
+            <Card key={day} className={cn("min-w-0", !session && "border-dashed")}>
+              <CardHeader className="px-3 pb-2 sm:px-6">
                 <div className="flex items-center justify-between gap-1">
                   <CardTitle className="text-sm">{dayName}</CardTitle>
                   {session ? (
@@ -934,7 +934,7 @@ function WeekEditor({
                 )}
               </CardHeader>
               {session && (
-                <CardContent className="space-y-2 pt-0">
+                <CardContent className="min-w-0 space-y-2 px-3 pt-0 sm:px-6">
                   <SortableExerciseList
                     items={dayExes}
                     onReorder={(ids) => reorderExercisesMutation.mutate(ids)}
@@ -1017,12 +1017,12 @@ function SessionTitle({
     <button
       type="button"
       onClick={() => setEditing(true)}
-      className="group flex items-center gap-1 text-left"
+      className="group flex min-w-0 items-center gap-1 text-left"
     >
-      <CardDescription className="text-xs">
+      <CardDescription className="min-w-0 break-words text-xs">
         {session.title || "Untitled"}
       </CardDescription>
-      <Pencil className="h-3 w-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+      <Pencil className="h-3 w-3 shrink-0 text-muted-foreground transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:hover)]:opacity-0" />
     </button>
   );
 }
@@ -1306,7 +1306,7 @@ function ExerciseRow({
         </div>
       </div>
       <div
-        className="mt-1 grid grid-cols-4 gap-1"
+        className="mt-1 grid grid-cols-2 gap-1 min-[400px]:grid-cols-4"
         onPointerDown={(e) => e.stopPropagation()}
       >
         <NumField label="Sets" value={sets} onChange={setSets} onBlur={commit} />

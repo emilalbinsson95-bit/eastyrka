@@ -16,6 +16,7 @@ Prioriterat efter nytta: först det som visar varför lyft står still, sedan de
 - [ ] Coachbeslut i dokumentet (setdos, mätsingel, max reps i böj/mark m.m.) — dokumentets förslag gäller tills Emil säger annat.
 
 ## Aktuellt
+- [x] Skärmgenomgång: 76 sidkontroller på 360/390/768/1280 px och sex dialogprov inklusive liggande telefon. Programkort, menyer och dialoger rättade; inga träningsdata ändrade. Kontroll i Chromium, inte fysisk iPhone/Safari/Firefox.
 - [x] Vågladdning fördelas över blockets samtliga arbetsveckor i stället för att börja om efter tre veckor; fyra veckor ger RPE 7 → 7,5 → 8 → 8,5 och sista arbetsveckan är tyngst. Manuell avlastning ingår inte i vågen och sparade program är orörda.
 - [x] Automatisk avlastningsvecka borttagen ur nya genererade block och säsongsplaner; tre arbetsveckor är standard, manuell avlastning finns kvar och sparade program är orörda. Riktade tester, 588 totalt och webbläsarprov på Alex utan sparande gröna.
 - [x] Coachvarning för avlastning: belastning + uppmätt styrka, med upprepat tapp/flera lyft/dagsform som stöd; synlig i statistik och på coachöversikten, utan automatiska planändringar. 13 riktade tester, 588 totalt och webbläsarprov med isolerad testdata gröna.

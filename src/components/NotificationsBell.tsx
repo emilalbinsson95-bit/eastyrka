@@ -180,7 +180,7 @@ export function NotificationsBell() {
                       e.stopPropagation();
                       deleteOne(n.id);
                     }}
-                    className="absolute right-1.5 top-1.5 rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 focus:opacity-100"
+                    className="absolute right-1.5 top-1.5 rounded-md p-1 text-muted-foreground [@media(hover:hover)]:opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 focus:opacity-100"
                     aria-label="Delete notification"
                   >
                     <X className="h-3.5 w-3.5" />

@@ -66,6 +66,8 @@ import {
   type LoadSession,
 } from "@/lib/enduranceLoad";
 import { cn } from "@/lib/utils";
+import { LifterLoadCard } from "@/components/LifterLoadCard";
+import { isLifterOnly } from "@/lib/strengthLoad";
 
 // ---------- Types ----------
 interface LogRow {
@@ -77,6 +79,7 @@ interface LogRow {
   reps: number;
   weight_kg: number;
   rpe: number;
+  rir?: number | null;
   is_warmup_reference?: boolean;
   is_technique?: boolean;
 }
@@ -179,7 +182,7 @@ export function StatsDashboard({
       const { data, error } = await supabase
         .from("training_logs")
         .select(
-          "id, date, exercise, variation, set_number, reps, weight_kg, rpe, is_warmup_reference, is_technique",
+          "id, date, exercise, variation, set_number, reps, weight_kg, rpe, rir, is_warmup_reference, is_technique",
         )
         .eq("athlete_id", athleteId)
         .gte("date", since.toISOString().slice(0, 10))
@@ -277,7 +280,7 @@ export function StatsDashboard({
         </p>
       </div>
 
-      <TrainingStatusCard logs={logs} endurance={endurance} feedback={feedbackQuery.data ?? []} />
+      {isLifterOnly(endurance) ? <LifterLoadCard logs={logs} /> : <TrainingStatusCard logs={logs} endurance={endurance} feedback={feedbackQuery.data ?? []} />}
       <EAkoefficientCard logs={logs} baselines={baselines} readiness={readiness} />
       <WeekInNumbersCard logs={logs} endurance={endurance} />
       <MesoSummaryCard logs={logs} mesocycles={mesocycles} />

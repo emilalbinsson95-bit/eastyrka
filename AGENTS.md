@@ -68,4 +68,5 @@
 - Hold/carry rows (`isTimedExercise`): seconds in reps, own progression/kg·s (`timedExercises.ts`), never main-lift volume/EAk.
 - Block dates move only via `shift_mesocycle`; logged weeks refuse, so history never moves.
 - `orderWeeks` (exerciseOrder.ts) runs last: squat→deadlift→bench, heavy before volume; taxing work first.
-- `autoFillAccessories.ts`: never main lifts/variants; actively_confirmed=false, so EAk/push see only real data.
+- `autoFillAccessories.ts`: never main lifts/variants; actively_confirmed=false.
+- Stats load: pure lifters → `strengthLoad.ts`; endurance athletes sRPE.

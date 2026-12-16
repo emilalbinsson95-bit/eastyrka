@@ -6,6 +6,7 @@ import { BULK_LOG_MIN_SETS, isOverRpeCap, isPercentRow, loggedRpeText, maxRepsAt
 import { previousRepRecord, useMaxRepsLogs } from "@/components/RepRecords";
 import { compLiftKey } from "@/lib/liftIdentity";
 import { accessoryFillRows } from "@/lib/autoFillAccessories";
+import { calgaryCompletedSets, calgarySetTarget, isCalgaryRules, type CalgarySetTarget } from "@/lib/calgaryProtocols";
 import { BUILDER_DEFAULT_STEP_KG, BUILDER_LAST_SET_RPE, BUILDER_RPE, builderTarget, builderTargetMet, lastTimeText, type BuilderLogSet, type BuilderTarget } from "@/lib/builderExercises";
 import { START_WEIGHT_TOLERANCE_KG } from "@/lib/pushProgression";
 import { WarmupReferenceFields } from "@/components/WarmupReferenceFields";
@@ -856,7 +857,7 @@ function PlannedExerciseRow({
   sessionSets: number;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const completed = logs.length;
+  const completed = isCalgaryRules(ex.rules_version) ? calgaryCompletedSets(logs) : logs.length;
   const targetSets = ex.target_sets;
   const isDone = completed >= targetSets;
   const pctRow = isPercentRow(ex);
@@ -871,6 +872,7 @@ function PlannedExerciseRow({
   const capLog = pctRow ? logs.filter((l) => !l.is_warmup_reference).sort((a, b) => a.set_number - b.set_number).find((l) => isOverRpeCap(ex.rpe_cap, l.rpe)) : undefined;
   const capHit = !!capLog;
   const capReducedKg = capLog ? rpeCapReducedKg(Number(capLog.weight_kg), Number(ex.weight_step_kg) || 2.5) : null;
+  const calgaryTarget = calgarySetTarget(ex, logs, completed + 1, Number(ex.weight_step_kg) || 2.5);
 
   const intensityLabel = pctRow ? null :
     ex.intensity_metric === "rir" && ex.target_rir != null
@@ -921,6 +923,7 @@ function PlannedExerciseRow({
             </div>
           )}
           {capHit && !isDone && <p role="alert" className="mt-2 rounded-md border border-destructive/50 bg-destructive/10 p-2 text-sm">Över RPE-taket – sänk till {capReducedKg} kg på resterande set. Du väljer själv; din coach ser att taket passerades.</p>}
+          {isCalgaryRules(ex.rules_version) && <p className="mt-2 text-sm">Logga toppsetet först; det styr vikten på bakseten. {calgaryTarget && !isDone && completed > 0 && <span className="font-medium">Nästa set: {calgaryTarget.reps} reps{calgaryTarget.weight != null ? ` · ${calgaryTarget.weight} kg` : ""} · {calgaryTarget.label}.</span>}</p>}
           {(ex.builder_lift || builder.timed) && <BuilderTargetBox timed={builder.timed} target={builder.target} last={builder.last} met={builder.met} loading={builder.loading} />}
           {!pctRow && !ex.builder_lift && (ex.push_main || ex.target_weight_kg == null) && <p className="mt-2 text-sm">{ex.push_main && ex.rules_version !== "push-2.0" ? "Detta sparade pass har samma målvikter för huvudseten. Logga faktisk RPE; sänk vikten om den blir för tung. Ändrad vikt ger ingen automatisk höjning." : firstSetInstruction(ex.target_weight_kg, ex.target_rpe)}</p>}
           {athleteNote(ex.notes) && !ex.notes!.startsWith("Fyra arbetsset på angiven vikt.") && (
@@ -991,6 +994,7 @@ function PlannedExerciseRow({
           previousLog={logs[logs.length - 1]}
           defaultWeight={builder.target && builder.target.kind !== "none" ? builder.target.weightKg : undefined}
           capWeight={capReducedKg ?? undefined}
+          protocolTarget={calgaryTarget}
           athleteId={athleteId}
           dateStr={dateStr}
         />
@@ -1014,6 +1018,7 @@ function PlannedExerciseRow({
                 nextSet={completed + 1}
                 baseline={baseline}
                 previousLog={logs[logs.length - 1]}
+                protocolTarget={calgaryTarget}
                 athleteId={athleteId}
                 dateStr={dateStr}
               />
@@ -1034,6 +1039,7 @@ function LogSetButton({
   athleteId,
   dateStr,
   capWeight,
+  protocolTarget,
 }: {
   ex: PlannedExercise;
   nextSet: number;
@@ -1043,6 +1049,8 @@ function LogSetButton({
   defaultWeight?: number;
   /** RPE-tak passerat: 5 % lägre vikt föreslås på resterande set. */
   capWeight?: number;
+  /** Calgary backoff from the actual top set; null on the top set itself. */
+  protocolTarget?: CalgarySetTarget | null;
   athleteId: string;
   dateStr: string;
 }) {
@@ -1050,12 +1058,13 @@ function LogSetButton({
   const isMaxSet = isPercentRow(ex) && ex.last_set_max_reps === true && nextSet === ex.target_sets;
   const [weight, setWeight] = useState<number>(
     // Percent rows: the planned weight is fixed on every set (lower after a passed RPE cap).
-    isPercentRow(ex) && capWeight != null ? capWeight
+    protocolTarget ? protocolTarget.weight ?? NaN
+      : isPercentRow(ex) && capWeight != null ? capWeight
       : isPercentRow(ex) && ex.target_weight_kg != null ? Number(ex.target_weight_kg)
       : previousLog ? Number(previousLog.weight_kg) : defaultWeight != null ? defaultWeight : ex.target_weight_kg == null ? NaN : Number(ex.target_weight_kg),
   );
   const [reps, setReps] = useState<number>(
-    previousLog ? previousLog.reps : ex.target_reps,
+    protocolTarget ? protocolTarget.reps : previousLog ? previousLog.reps : ex.target_reps,
   );
   const [rpe, setRpe] = useState<number>(NaN);
   // Byggövning: today's target weight arrives after the last session loads.
@@ -1063,6 +1072,13 @@ function LogSetButton({
     if (!previousLog && defaultWeight != null && !isPercentRow(ex)) setWeight((w) => (Number.isFinite(w) ? w : defaultWeight));
   }, [defaultWeight, previousLog, ex]);
   useEffect(() => { if (capWeight != null && isPercentRow(ex)) setWeight(capWeight); }, [capWeight, ex]);
+  const protocolWeight = protocolTarget?.weight;
+  const protocolReps = protocolTarget?.reps;
+  useEffect(() => {
+    if (protocolWeight === undefined || protocolReps === undefined) return;
+    setWeight(protocolWeight ?? NaN);
+    setReps(protocolReps);
+  }, [protocolWeight, protocolReps, nextSet]);
   const [rir, setRir] = useState<number>(
     NaN,
   );
@@ -1130,7 +1146,7 @@ function LogSetButton({
     onError: (e) => toast.error((e as Error).message),
   });
 
-  const intensityLabel = isPercentRow(ex)
+  const intensityLabel = protocolTarget ? protocolTarget.label : isPercentRow(ex)
     ? `fast vikt (${String(Number(ex.target_pct)).replace(".", ",")} %)`
     : usingRir
     ? ex.target_rir != null
@@ -1139,6 +1155,7 @@ function LogSetButton({
     : ex.target_rpe != null
       ? `RPE ${ex.target_rpe}`
       : "RPE";
+  const sheetWeight = protocolTarget ? protocolTarget.weight : ex.target_weight_kg;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -1154,8 +1171,8 @@ function LogSetButton({
             {ex.exercise} — Set {nextSet}
           </SheetTitle>
           <SheetDescription>
-            Mål: {ex.target_reps} {isTimedExercise(ex.exercise) ? "sekunder" : "reps"} @ {intensityLabel}
-            {ex.target_weight_kg != null && (!ex.push_main || ex.rules_version !== "push-2.0" || nextSet === 1) && ` · ${ex.push_main && ex.rules_version === "push-2.0" ? "Startvikt: " : ""}${ex.target_weight_kg} kg`}
+            Mål: {protocolTarget?.reps ?? ex.target_reps} {isTimedExercise(ex.exercise) ? "sekunder" : "reps"} @ {intensityLabel}
+            {sheetWeight != null && (!ex.push_main || ex.rules_version !== "push-2.0" || nextSet === 1) && ` · ${ex.push_main && ex.rules_version === "push-2.0" ? "Startvikt: " : ""}${sheetWeight} kg`}
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-4 px-4 py-4">
@@ -1176,7 +1193,8 @@ function LogSetButton({
           ) : (
             <NumField label={needsRpe ? "Faktisk RPE" : "Faktisk RPE (valfritt)"} step={0.5} min={1} max={10} value={rpe} onChange={setRpe} />
           ))}
-          {!isWarmup && !needsRpe && <p className="-mt-2 text-xs text-muted-foreground">Vikten är fast, så RPE behövs inte på det här setet. Fyll i den om du vill.</p>}
+          {protocolTarget && protocolTarget.weight == null && <p role="status" className="-mt-2 text-xs text-muted-foreground">Logga toppsetet med vikt och RPE först. Då räknas det här baksetets vikt ut.</p>}
+          {!isWarmup && !needsRpe && <p className="-mt-2 text-xs text-muted-foreground">{protocolTarget ? "Baksetet styrs av toppsetet. RPE är valfritt här." : "Vikten är fast, så RPE behövs inte på det här setet. Fyll i den om du vill."}</p>}
 
           <div className="flex flex-wrap gap-4 rounded-md border border-border p-3">
             <label className="flex cursor-pointer items-center gap-2 text-sm">

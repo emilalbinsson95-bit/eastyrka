@@ -3,7 +3,10 @@ import { volumeCategory } from "./strengthTemplates";
 import { isBig3Lift } from "./eakoefficient";
 import { isOneAndHalfRep } from "./exerciseVariants";
 import { pctOf1RM } from "./intensity";
+import { CALGARY_DROP_PROTOCOL, CALGARY_DROP_RULES, CALGARY_E1RM_PROTOCOL, calgaryE1rmRules, calgaryWave, isCalgarySetProtocol } from "./calgaryProtocols";
 
+export const MAIN_SET_PROTOCOL_IDS = ["keep", "straight", "rep-drops", "ramping", "descending", "metabolic", CALGARY_DROP_PROTOCOL, CALGARY_E1RM_PROTOCOL, "double"] as const;
+export const ACCESSORY_SET_PROTOCOL_IDS = ["keep", "straight", "rep-drops", "ramping", "descending", "metabolic", "double"] as const;
 export const SET_PROTOCOLS = [
   { id: "keep", label: "Behåll mallens upplägg" },
   { id: "straight", label: "Samma vikt och reps" },
@@ -11,11 +14,20 @@ export const SET_PROTOCOLS = [
   { id: "ramping", label: "Stegrande vikt" },
   { id: "descending", label: "Fallande reps, stegrande vikt" },
   { id: "metabolic", label: "Topp-set + backoff" },
+  { id: CALGARY_DROP_PROTOCOL, label: "Calgary: toppset + 5 % lastdrop" },
+  { id: CALGARY_E1RM_PROTOCOL, label: "Calgary: bakset på dagens E1RM" },
   { id: "double", label: "Dubbel progression" },
 ] as const;
+export type MainSetProtocol = (typeof MAIN_SET_PROTOCOL_IDS)[number];
+export type AccessorySetProtocol = (typeof ACCESSORY_SET_PROTOCOL_IDS)[number];
 export type SetProtocol = (typeof SET_PROTOCOLS)[number]["id"];
 export type ProtocolGroup = "squat" | "bench" | "deadlift" | "accessories";
-export type SetProtocolOptions = Record<ProtocolGroup, SetProtocol>;
+export type SetProtocolOptions = {
+  squat: MainSetProtocol;
+  bench: MainSetProtocol;
+  deadlift: MainSetProtocol;
+  accessories: AccessorySetProtocol;
+};
 export const DEFAULT_SET_PROTOCOLS: SetProtocolOptions = {
   squat: "keep", bench: "keep", deadlift: "keep", accessories: "keep",
 };
@@ -32,6 +44,8 @@ export const PROTOCOL_DESCRIPTION: Record<SetProtocol, string> = {
   ramping: "Samma reps, successivt högre RPE och vikt inom passet. Uppvärmningen är separat.",
   descending: "Färre reps för varje set, med högre vikt men bibehållen RPE. Aldrig färre än två reps.",
   metabolic: "Ett toppset följt av högst fem reps per backoff-set på mål-RPE 6–7. Vikten räknas från toppsetets uppskattade etta och RTS-tabellen. Extra set kräver coachens godkännande.",
+  [CALGARY_DROP_PROTOCOL]: "Ett toppset på mallens RPE. Resterande set har samma reps och 5 % lägre vikt än det faktiska toppsetet. Mallens setantal behålls.",
+  [CALGARY_E1RM_PROTOCOL]: "Toppset på 3/2/1/1 reps och mallens RPE. Bakseten följer Calgarys våg: 65/68/72/76 % av dagens E1RM med 5/5/4/3 reps. Mallens setantal behålls.",
   double: "Öka reps inom ett intervall. När alla set når övre gränsen inom mål-RPE, höj vikten nästa gång och börja på nedre gränsen.",
 };
 
@@ -66,10 +80,12 @@ function adjustedWeight(e: TemplateExercise, reps: number, rpe: number): number 
   return roundWeight(e.target_weight_kg * newPct / originalPct);
 }
 
-export function protocolSets(e: TemplateExercise, protocol: SetProtocol): ProtocolSet[] {
+export function protocolSets(e: TemplateExercise, protocol: SetProtocol, workingWeek = 1): ProtocolSet[] {
   const count = Math.max(1, Math.round(e.target_sets));
   const rpe = clamp(e.intensity_metric === "rir" ? 10 - (e.target_rir ?? 3) : (e.target_rpe ?? 7), 5, 10);
   const reps = e.target_reps;
+  const wave = calgaryWave(workingWeek);
+  const calgaryTopWeight = adjustedWeight(e, wave.topReps, rpe);
   return Array.from({ length: count }, (_, i) => {
     let setReps = reps;
     let setRpe = rpe;
@@ -77,20 +93,23 @@ export function protocolSets(e: TemplateExercise, protocol: SetProtocol): Protoc
     if (protocol === "descending") setReps = Math.max(2, reps - i);
     if (protocol === "rep-drops" && i > 0) { setReps = Math.max(2, reps - i); setRpe = Math.max(6, rpe - i); }
     if (protocol === "metabolic" && i > 0) { setRpe = 6; setReps = Math.min(5, reps); }
+    if (protocol === CALGARY_E1RM_PROTOCOL) setReps = i === 0 ? wave.topReps : wave.backoffReps;
     let weight = adjustedWeight(e, setReps, setRpe);
     if (protocol === "rep-drops") weight = adjustedWeight(e, reps, rpe);
+    if (protocol === CALGARY_DROP_PROTOCOL && i > 0) weight = e.target_weight_kg ? roundWeight(e.target_weight_kg * 0.95) : undefined;
+    if (protocol === CALGARY_E1RM_PROTOCOL) weight = i === 0 ? calgaryTopWeight : undefined;
     return { reps: setReps, rpe: setRpe, weight };
   });
 }
 
-function applyProtocol(e: TemplateExercise, protocol: SetProtocol): TemplateExercise {
+function applyProtocol(e: TemplateExercise, protocol: SetProtocol, workingWeek = 1): TemplateExercise {
   if (protocol === "keep" || e.target_sets < 2) return e;
   // Rep drops are not used with near-maximal work; leave that prescription intact.
   const originalRpe = e.intensity_metric === "rir" ? 10 - (e.target_rir ?? 3) : (e.target_rpe ?? 7);
   // A genuinely easy prescription must stay easy, not become a fake ramp.
   if (protocol === "ramping" && originalRpe <= 6) return e;
   if (protocol === "rep-drops" && (pctOf1RM(originalRpe, e.target_reps) ?? 100) > 85) return e;
-  const sets = protocolSets(e, protocol);
+  const sets = protocolSets(e, protocol, workingWeek);
   const first = sets[0];
   if (!first) return e;
   const name = SET_PROTOCOLS.find((p) => p.id === protocol)?.label ?? "";
@@ -101,6 +120,15 @@ function applyProtocol(e: TemplateExercise, protocol: SetProtocol): TemplateExer
   if (protocol === "metabolic") {
     const rest = protocolGroup(e) === "accessories" ? "2 minuter" : "3–5 minuter, längre vid behov";
     for (let i = 1; i < lines.length; i++) lines[i] = `Set ${i + 1}: ${sets[i]?.reps ?? 5} reps${sets[i]?.weight == null ? " · vikt från toppsetets e1RM och RTS" : ` · ${numberText(sets[i]?.weight ?? 0)} kg`} · mål RPE 6, högst RPE 7 · vila ${rest}. Sänk vikten om RPE-gränsen överskrids.`;
+  }
+  if (protocol === CALGARY_DROP_PROTOCOL) {
+    lines[0] = lines[0]?.replace("Set 1:", "Set 1 (toppset):") ?? "";
+    for (let i = 1; i < lines.length; i++) lines[i] = `Set ${i + 1}: ${sets[i]?.reps ?? first.reps} reps · 95 % av det loggade toppsetets vikt. RPE är frivilligt.`;
+  }
+  if (protocol === CALGARY_E1RM_PROTOCOL) {
+    const wave = calgaryWave(workingWeek);
+    lines[0] = lines[0]?.replace("Set 1:", "Set 1 (toppset):") ?? "";
+    for (let i = 1; i < lines.length; i++) lines[i] = `Set ${i + 1}: ${wave.backoffReps} reps · ${numberText(wave.backoffPct)} % av dagens E1RM från det loggade toppsetet. RPE är frivilligt.`;
   }
   if (protocol === "double") {
     const hi = e.target_reps + 4;
@@ -114,20 +142,25 @@ function applyProtocol(e: TemplateExercise, protocol: SetProtocol): TemplateExer
     !/\b(sets?|rpe|rir|failure|back.?off|top.?set|wave|amrap)\b|\d+\s*reps?\b|%|×/i.test(line)).join(" ").trim();
   return { ...e, target_reps: first.reps, target_rpe: first.rpe, target_rir: undefined,
     target_weight_kg: first.weight, intensity_metric: "rpe", lengthened_partials: false,
+    rules_version: protocol === CALGARY_DROP_PROTOCOL ? CALGARY_DROP_RULES : protocol === CALGARY_E1RM_PROTOCOL ? calgaryE1rmRules(workingWeek) : e.rules_version,
     last_set_to_failure: false, notes: [cues, `Setupplägg: ${name}.`, ...lines].filter(Boolean).join("\n") };
 }
 
 /** Final, volume-neutral transformation: no new exercises, days, or working sets. */
 export function applySetProtocols(weeks: TemplateWeek[], options: SetProtocolOptions): TemplateWeek[] {
   const doubleReferences = new Map<string, TemplateExercise>();
+  let workingWeek = 0;
   return weeks.map((week) => {
+    if (week.kind === "working") workingWeek += 1;
     if (week.kind !== "working" && week.kind !== "ramp") return week;
     return { ...week, sessions: week.sessions.map((session, sessionIndex) => ({ ...session,
       exercises: session.exercises.map((e) => {
         const group = protocolGroup(e);
         if (!group) return e;
         const protocol = options[group];
-        if (protocol !== "double") return applyProtocol(e, protocol);
+        // Calgary choices belong to ordinary SBD working weeks, never accessories or ramp/peak work.
+        if (isCalgarySetProtocol(protocol) && (group === "accessories" || week.kind !== "working")) return e;
+        if (protocol !== "double") return applyProtocol(e, protocol, Math.max(1, workingWeek));
         // Future performance is unknown: do not pre-schedule a load increase.
         // Keep each slot's starting range/load until the athlete earns progression.
         const key = `${sessionIndex}:${e.exercise}:${e.variation ?? ""}`;

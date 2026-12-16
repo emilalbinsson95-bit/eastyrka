@@ -1,4 +1,5 @@
 import { pctOf1RM } from "@/lib/intensity";
+import { isCalgaryRules } from "./calgaryProtocols";
 
 /**
  * Procent som styrning per rad (steg 2 i "tre vägar").
@@ -71,7 +72,9 @@ export function pctRowLabel(row: { target_sets: number; target_reps: number; tar
  * och lätta förstaset får loggas utan. RPE/RIR-rader kräver alltid RPE.
  */
 export const RPE_REQUIRED_FROM = 7;
-export function rpeRequired(row: { target_pct?: number | null; target_reps: number; push_main?: boolean | null; rpe_cap?: number | null }, setNumber: number): boolean {
+export function rpeRequired(row: { target_pct?: number | null; target_reps: number; push_main?: boolean | null; rpe_cap?: number | null; rules_version?: string | null }, setNumber: number): boolean {
+  // Calgary backoffs are load-led; only the top set needs RPE to set today's load.
+  if (setNumber > 1 && isCalgaryRules(row.rules_version)) return false;
   if (!isPercentRow(row)) return true;
   // Fixed-percent push and rows with an RPE cap need every set rated, so the cap can be checked.
   if (row.push_main || row.rpe_cap != null) return true;

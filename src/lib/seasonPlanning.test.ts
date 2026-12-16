@@ -68,5 +68,7 @@ describe("coach season planning", () => {
     expect(generatorSettingsSchema.safeParse({ tuning: { volume: 3, intensity: 0, accessory: 1, mainLifts: 1 } }).success).toBe(false);
     expect(generatorSettingsSchema.safeParse({ volumeDeltas: { squat: 1.5, bench: 0, deadlift: 0 } }).success).toBe(false);
     expect(generatorSettingsSchema.parse({}).volumeDeltas).toEqual({ squat: 0, bench: 0, deadlift: 0 });
+    expect(generatorSettingsSchema.safeParse({ setProtocols: { squat: "calgary-drop", bench: "calgary-e1rm", deadlift: "keep", accessories: "keep" } }).success).toBe(true);
+    expect(generatorSettingsSchema.safeParse({ setProtocols: { squat: "keep", bench: "keep", deadlift: "keep", accessories: "calgary-drop" } }).success).toBe(false);
   });
 });

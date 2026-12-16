@@ -42,6 +42,12 @@ describe("frivillig RPE på procentrader", () => {
   it("lätt procentrad kräver aldrig RPE", () => {
     expect(rpeRequired({ target_pct: 58, target_reps: 10 }, 1)).toBe(false);
   });
+  it("Calgary kräver RPE på toppsetet men inte på bakseten", () => {
+    for (const rules_version of ["calgary-drop-1.0", "calgary-e1rm-1.0-w1"]) {
+      expect(rpeRequired({ target_pct: null, target_reps: 3, rules_version }, 1)).toBe(true);
+      expect(rpeRequired({ target_pct: null, target_reps: 3, rules_version }, 2)).toBe(false);
+    }
+  });
   it("osatta set räknas inte i snitt och visas som streck", () => {
     expect(avgRatedRpe([{ rpe: 8 }, { rpe: null }, { rpe: 0 }, { rpe: 7 }])).toBe(7.5);
     expect(avgRatedRpe([{ rpe: null }])).toBeNull();

@@ -4,7 +4,7 @@
 - Reconcile loads after overload: recalculate for rep/effort changes, clear for exercise/stance changes, so loads match prescriptions.
 - Allocate accessory peak volume weekly, not per session, to avoid multiplying taper work.
 
-- Apply coach-selected protocols last, volume-neutrally; save per-set notes and first-set targets, because logging has one default and changed exercises must not inherit loads.
+- Protocols run last, set-neutral; Calgary backoffs use `calgaryProtocols.ts` and the actual top set, never accessories, non-working weeks or EAk baselines.
 
 - Store monthly athlete payments in one admin-managed schedule; derive fixed calendar dates from its original start day, with RLS reads, never movable sessions.
 
@@ -53,7 +53,7 @@
 - `resizeTemplateWeeks` sets block length before modifiers, repeating the wave so effort never exceeds its hardest week.
 - EAk presets (`eakStrategy.ts`) write the same strategy columns; generator EAk advice (`eakStatus.ts`) only fills coach-chosen set deltas, so nothing bypasses coach approval.
 - Metrics: liftMetrics.ts; % rows: percentRows.ts (no protocols; guards skip light rows).
-- Logged RPE is NULL only on % rows; readers use `isRatedRpe`.
+- RPE is NULL only on % rows and Calgary backoffs; readers use `isRatedRpe`.
 - Builders (builderExercises.ts): after weak points; outside guards/EAk/protocols.
 - Meet day: taper_followups (`competitionDay.ts`); attempts only via `save_competition_attempts`.
 - percentLadder.ts excludes push lifts; volumeBench.ts is fixed (mesocycles.template_id), reordered only by `volume_bench_back_up`.
@@ -64,7 +64,7 @@
 - Coach notices (coach_notices) reach athletes via accepted coach_athletes links only (`is_accepted_athlete_of`), never `is_coach_of`, because admins pass is_coach_of for everyone and would broadcast to every athlete.
 - Coach baseline writes copy into push_state.plan_e1rm via the baselines_sync_push_plan trigger (coach auth only, one direction), so push loads follow coach-set maxima without push ever moving EAk baselines.
 - Suggested weights rise WEEKLY_LOAD_PUSH (1.5 %) per working week after the first full one (`applyWeeklyLoadPush`, last step); ramp/deload/peak/taper, %, push, builder and technique rows untouched, because Emil wants deliberate push in 3+1 blocks.
-- Today: no EAk/E1RM badges; Swedish names display-only (`exerciseNames.ts`); saves via `insertLogsOrQueue` (offline queue), so history matches and no set is lost.
+- Today: `exerciseNames.ts` is display-only; offline saves use `insertLogsOrQueue`; no EAk/E1RM badges.
 - Hold/carry rows (`isTimedExercise`): seconds in reps, own progression/kg·s (`timedExercises.ts`), never main-lift volume/EAk.
 - Block dates move only via `shift_mesocycle`; logged weeks refuse, so history never moves.
 - `orderWeeks` (exerciseOrder.ts) runs last: squat→deadlift→bench, heavy before volume; taxing work first.

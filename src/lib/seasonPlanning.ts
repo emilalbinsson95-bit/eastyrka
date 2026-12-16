@@ -2,7 +2,7 @@ import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
 import { z } from "zod";
 import { getTemplate } from "@/lib/strengthTemplates";
 import { DEFAULT_TUNING } from "@/lib/individualisation";
-import { DEFAULT_SET_PROTOCOLS } from "@/lib/setProtocols";
+import { ACCESSORY_SET_PROTOCOL_IDS, DEFAULT_SET_PROTOCOLS, MAIN_SET_PROTOCOL_IDS } from "@/lib/setProtocols";
 import { peakPeriodDays } from "@/lib/peakingDates";
 
 export const generatorSettingsSchema = z.object({
@@ -10,7 +10,7 @@ export const generatorSettingsSchema = z.object({
   roundingKg: z.union([z.literal(2.5),z.literal(1.25),z.literal(1)]).default(2.5),
   tuning: z.object({ volume: z.number().min(.7).max(1.3), intensity: z.number().min(-1.5).max(1.5), accessory: z.number().min(.5).max(1.5), mainLifts: z.number().min(.7).max(1.3) }).default(DEFAULT_TUNING),
   overload: z.object({ overWarmSingles: z.boolean(), waveLoading: z.boolean(), benchConsolidation: z.boolean(), deadliftStance: z.enum(["keep", "conventional", "sumo"]) }).optional(),
-  setProtocols: z.object({ squat: z.enum(["keep", "straight", "rep-drops", "ramping", "descending", "metabolic", "double"]), bench: z.enum(["keep", "straight", "rep-drops", "ramping", "descending", "metabolic", "double"]), deadlift: z.enum(["keep", "straight", "rep-drops", "ramping", "descending", "metabolic", "double"]), accessories: z.enum(["keep", "straight", "rep-drops", "ramping", "descending", "metabolic", "double"]) }).default(DEFAULT_SET_PROTOCOLS),
+  setProtocols: z.object({ squat: z.enum(MAIN_SET_PROTOCOL_IDS), bench: z.enum(MAIN_SET_PROTOCOL_IDS), deadlift: z.enum(MAIN_SET_PROTOCOL_IDS), accessories: z.enum(ACCESSORY_SET_PROTOCOL_IDS) }).default(DEFAULT_SET_PROTOCOLS),
   volumeDeltas: z.object({ squat: z.number().int().min(-6).max(6), bench: z.number().int().min(-6).max(6), deadlift: z.number().int().min(-6).max(6) }).default({ squat: 0, bench: 0, deadlift: 0 }),
   heavySingles: z.object({ enabled: z.boolean(), rpe: z.number().min(8).max(9.5).multipleOf(.5), weeks: z.array(z.number().int().min(1).max(4)) }).default({ enabled: false, rpe: 8, weeks: [2, 3] }),
   builders: z.record(z.enum(["squat", "bench", "deadlift"]), z.object({ exercise: z.string().trim().min(1).max(100), perWeek: z.union([z.literal(1), z.literal(2)]), sets: z.number().int().min(2).max(5), repMin: z.number().int().min(1).max(30), repMax: z.number().int().min(1).max(30), mode: z.enum(["add", "replace"]), stepKg: z.number().positive().max(20) }).nullable()).default({}),

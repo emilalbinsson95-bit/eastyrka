@@ -4,6 +4,7 @@ import { applySessionSetBudget } from "./sessionSetBudget";
 import { applyDeadliftStyle } from "./weakPoints";
 import { applyAdjustments, DEFAULT_TUNING } from "./individualisation";
 import { applySetProtocols, SET_PROTOCOLS } from "./setProtocols";
+import { isCalgarySetProtocol } from "./calgaryProtocols";
 
 describe("two-day full-body template", () => {
   const template = getTemplate("full-body-50");
@@ -37,7 +38,7 @@ describe("two-day full-body template", () => {
   it("preserves coach-selected protocols and competition deadlift style", () => {
     for (const protocol of SET_PROTOCOLS) {
       const result = applySetProtocols(applyDeadliftStyle(applySessionSetBudget(base, base, 12), "sumo"),
-        {squat: protocol.id, bench: protocol.id, deadlift: protocol.id, accessories: protocol.id});
+        {squat: protocol.id, bench: protocol.id, deadlift: protocol.id, accessories: isCalgarySetProtocol(protocol.id) ? "keep" : protocol.id});
       expect(result[0]?.sessions[1]?.exercises[0]?.exercise).toBe("Sumo deadlift");
       for (const week of result) for (const session of week.sessions) expect(session.exercises.reduce((a, e) => a + e.target_sets, 0)).toBeLessThanOrEqual(12);
     }

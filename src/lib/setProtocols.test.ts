@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applySetProtocols, DEFAULT_SET_PROTOCOLS, protocolSets, SET_PROTOCOLS, protocolGroup } from "./setProtocols";
 import { STRENGTH_TEMPLATES, type TemplateExercise, type TemplateWeek } from "./strengthTemplates";
+import { isCalgarySetProtocol } from "./calgaryProtocols";
 const exercise: TemplateExercise = { exercise: "Back squat", target_sets: 4, target_reps: 5, target_rpe: 8, target_weight_kg: 100, intensity_metric: "rpe", notes: "Brace before each rep. Last set to failure.", last_set_to_failure: true };
 const week: TemplateWeek = { week_index: 1, kind: "working", label: "Build", sessions: [{ day_of_week: 1, title: "Squat", exercises: [exercise] }] };
 describe("coach-selected set protocols", () => {
@@ -8,7 +9,7 @@ describe("coach-selected set protocols", () => {
   it("preserves every template's exercise and set budgets at every supported frequency", () => {
     for (const template of STRENGTH_TEMPLATES) for (let days = template.minDays; days <= template.maxDays; days++) for (const protocol of SET_PROTOCOLS) {
       const weeks = template.buildWeeks(days);
-      const result = applySetProtocols(weeks, { squat: protocol.id, bench: protocol.id, deadlift: protocol.id, accessories: protocol.id });
+      const result = applySetProtocols(weeks, { squat: protocol.id, bench: protocol.id, deadlift: protocol.id, accessories: isCalgarySetProtocol(protocol.id) ? "keep" : protocol.id });
       expect(result.map(w => w.sessions.map(s => s.exercises.map(e => [e.exercise, e.variation, e.target_sets])))).toEqual(weeks.map(w => w.sessions.map(s => s.exercises.map(e => [e.exercise, e.variation, e.target_sets]))));
     }
   });
@@ -70,5 +71,27 @@ describe("coach-selected set protocols", () => {
     const easy = { ...exercise, target_rpe: 6 };
     const out = applySetProtocols([{ ...week, sessions: [{ day_of_week: 1, title: "Easy", exercises: [easy] }] }], { ...DEFAULT_SET_PROTOCOLS, squat: "ramping" });
     expect(out[0]?.sessions[0]?.exercises[0]).toEqual(easy);
+  });
+  it("drops Calgary backoffs five percent without changing the set count", () => {
+    const sets = protocolSets(exercise, "calgary-drop");
+    expect(sets.map((set) => set.weight)).toEqual([100, 95, 95, 95]);
+    const out = applySetProtocols([week], { ...DEFAULT_SET_PROTOCOLS, squat: "calgary-drop" })[0]?.sessions[0]?.exercises[0];
+    expect(out).toMatchObject({ target_sets: 4, target_reps: 5, target_weight_kg: 100, rules_version: "calgary-drop-1.0" });
+    expect(out?.notes).toContain("95 % av det loggade toppsetets vikt");
+  });
+  it("adapts Calgary's four-week E1RM wave while preserving every template set", () => {
+    const weeks = [1, 2, 3, 4].map((i) => ({ ...week, week_index: i }));
+    const out = applySetProtocols(weeks, { ...DEFAULT_SET_PROTOCOLS, squat: "calgary-e1rm" });
+    expect(out.map((w) => w.sessions[0]?.exercises[0]?.target_sets)).toEqual([4, 4, 4, 4]);
+    expect(out.map((w) => w.sessions[0]?.exercises[0]?.target_reps)).toEqual([3, 2, 1, 1]);
+    expect(out.map((w) => w.sessions[0]?.exercises[0]?.rules_version)).toEqual([
+      "calgary-e1rm-1.0-w1", "calgary-e1rm-1.0-w2", "calgary-e1rm-1.0-w3", "calgary-e1rm-1.0-w4",
+    ]);
+    for (const [i, pct] of [65, 68, 72, 76].entries()) expect(out[i]?.sessions[0]?.exercises[0]?.notes).toContain(`${pct} % av dagens E1RM`);
+  });
+  it("keeps Calgary choices away from deloads and ramp/peak work", () => {
+    const accessory = { ...exercise, exercise: "Chest-supported row" };
+    const out = applySetProtocols([{ ...week, kind: "ramp", sessions: [{ ...week.sessions[0]!, exercises: [exercise, accessory] }] }], { squat: "calgary-e1rm", bench: "keep", deadlift: "keep", accessories: "keep" });
+    expect(out[0]).toEqual({ ...week, kind: "ramp", sessions: [{ ...week.sessions[0]!, exercises: [exercise, accessory] }] });
   });
 });

@@ -71,6 +71,7 @@ import { buildVolumeBenchWeeks, DEFAULT_VOLUME_BENCH, VOLUME_BENCH_ID, type Volu
 import { BlockMetricsPanel } from "@/components/BlockMetricsPanel";
 import { LIGHT_PHASES, compBaseline, metricLiftKey } from "@/lib/liftMetrics";
 import { pctWeightKg } from "@/lib/percentRows";
+import { isCalgaryRules } from "@/lib/calgaryProtocols";
 import { applyPercentLadder, ladderBlocksPush, ladderWavePct, type LadderChoices, type LadderOverrides } from "@/lib/percentLadder";
 import { lookupBaseline } from "@/lib/eakoefficient";
 import { peakStartDate, peakFinalSessionDates, validPeakDate, peakPeriodDays, peakWeekStartDates } from "@/lib/peakingDates";
@@ -615,7 +616,7 @@ export function GenerateStrengthTemplateDialog({
             is_technique:e.variation==="Teknikpass – ej EAk",
             builder_lift: e.builder_lift ?? null,
             target_reps_max: e.target_reps_max ?? null,
-            weight_step_kg: e.weight_step_kg ?? null,
+            weight_step_kg: isCalgaryRules(e.rules_version) ? roundingKg : e.weight_step_kg ?? null,
             notes: e.notes ?? null,
             order_index: idx,
           }); });

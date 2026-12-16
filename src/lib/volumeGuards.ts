@@ -27,9 +27,10 @@ export function compSetCap(reps: number): number {
   return reps <= 3 ? 10 : reps <= 4 ? 9 : 8;
 }
 
-export function applyVolumeGuards(weeks: TemplateWeek[], profile: StrengthVolumeProfile = DEFAULT_STRENGTH_VOLUME): TemplateWeek[] {
+export function applyVolumeGuards(weeks: TemplateWeek[], profile: StrengthVolumeProfile = DEFAULT_STRENGTH_VOLUME, opts: { skipFloors?: boolean } = {}): TemplateWeek[] {
   return weeks.map((week) => {
-    const skipFloors = isLight(week);
+    // Time-capped templates keep their own set budget: no weekly top-up.
+    const skipFloors = opts.skipFloors === true || isLight(week);
     const sessions = week.sessions.map((s) => {
       const exercises = s.exercises.map((e) =>
         isComp(e.exercise) && !e.builder_lift && !isLightPercentRow(e) && e.target_sets > compSetCap(e.target_reps) ? { ...e, target_sets: compSetCap(e.target_reps) } : { ...e },

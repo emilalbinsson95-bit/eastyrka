@@ -419,7 +419,7 @@ export function GenerateStrengthTemplateDialog({
       const weeks = applyDeadliftStyle(isPeaking || isTimeLimited ? finalWeeks : applyWeakPoints(applyOverload(finalWeeks, overload, 0, rampWeeks), weakIds), styleQuery.data);
       if (isPeaking) return { weeks: applyVolumeGuards(weeks, volumeProfile), warnings: d0Plan?.warnings ?? [] };
       if (template?.sessionSetBudget) return {
-        weeks: applyVolumeGuards(applySetProtocols(applySessionSetBudget(weeks, baseWeeks, template.sessionSetBudget), setProtocols),volumeProfile),
+        weeks: applyVolumeGuards(applySetProtocols(applySessionSetBudget(weeks, baseWeeks, template.sessionSetBudget), setProtocols), volumeProfile, { skipFloors: true }),
         warnings: [] as string[],
       };
       // Runner strength keeps its fixed dose: no data-driven extra sets.

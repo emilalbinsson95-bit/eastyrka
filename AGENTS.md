@@ -25,7 +25,7 @@
 - 1.5-rep variations (`exerciseVariants.ts`): 1RM×0.8, 3–5×3–5 @ RPE 6–8, 1.25 volume sets each, as reps cost more.
 - Accessories cap at 4 sets for MEV top-up and 5 after scaling (unless the template prescribes more); extra volume belongs on main lifts.
 
-- Clip page overflow; wide tables scroll locally. Dialogs fit dvh.
+- Clip page overflow; tables scroll locally; dialogs fit dvh.
 - Volume guards run after weak points/stance, before protocols: working comp caps 10/9/8 by reps, 30/session, 6–24/week; peaks keep lower backoffs. Standard PL has a higher SBD baseline; deload/accessories and saved plans stay fixed.
 - EAk/E1RM use shared RTS and first qualifying sets; baselines match exact names/comp aliases only. Pool detrended EAk noise by mesocycle ID; thresholds come from athlete_eak_strategy (coach-set, default fallback), preserving history.
 - EAk decisions require a plan_changed yes/no before saving and record next-window outcomes, so the coach overview can describe whether signals helped without claiming causation.
@@ -36,7 +36,7 @@
 
 - Runner strength ("Löparstyrka"): fixed 2 days, no MEV floors/guards; running has priority.
 
-- Short full-body templates keep base slots via `applySessionSetBudget`; accessory sets trim first, main lifts keep ≥3.
+- Short full-body templates keep base slots via `applySessionSetBudget`; accessories trim first, main lifts ≥3; guards skip floors.
 
 - Catalog reads: shared defaults, owners, accepted care links, admins or RLS-visible prescriptions; expose only shared aliases and the availability singleton, to avoid catalog leakage.
 

@@ -5,6 +5,7 @@ import { applyDeadliftStyle } from "./weakPoints";
 import { applyAdjustments, DEFAULT_TUNING } from "./individualisation";
 import { applySetProtocols, SET_PROTOCOLS } from "./setProtocols";
 import { isCalgarySetProtocol } from "./calgaryProtocols";
+import { applyVolumeGuards } from "./volumeGuards";
 
 describe("two-day full-body template", () => {
   const template = getTemplate("full-body-50");
@@ -46,5 +47,11 @@ describe("two-day full-body template", () => {
   it("retains reductions instead of filling sets back up", () => {
     const reduced = base.map(w => ({...w, sessions: w.sessions.map(s => ({...s, exercises: s.exercises.map(e => ({...e, target_sets: 1}))}))}));
     expect(applySessionSetBudget(reduced, base, 12)[0]?.sessions[0]?.exercises.every(e => e.target_sets === 1)).toBe(true);
+  });
+  it("keeps 12 working sets per session through the final volume guards", () => {
+    const guarded = applyVolumeGuards(applySessionSetBudget(base, base, 12), undefined, { skipFloors: true });
+    for (const week of guarded.filter(w => w.kind === "working")) for (const session of week.sessions) {
+      expect(session.exercises.reduce((a, e) => a + e.target_sets, 0)).toBe(12);
+    }
   });
 });

@@ -31,7 +31,7 @@ export function LifterLoadCard({ logs }: { logs: LoadSet[] }) {
           Belastning
         </CardTitle>
         <CardDescription>
-          Räknad i tunga set. Ett set på RPE 8 i böj eller mark ger 1 poäng, RPE 6 ger 0,5 och RPE 10 ger 1,5. Bänk väger 0,75 och assistans 0,5. Procentset utan RPE räknas som RPE 7.
+          Varje set räknas som tid under belastning × intensitet i kvadrat, där intensiteten är setets andel av max enligt reps och RPE. 1 poäng motsvarar ett böjset på 5 reps på RPE 8. Bänk väger 0,75 och assistans 0,5.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -43,16 +43,19 @@ export function LifterLoadCard({ logs }: { logs: LoadSet[] }) {
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Tile label="Poäng" value={fmt(status.recent.total)} usual={status.usual.total > 0 ? fmt(status.usual.total) : null} diff={pctDiff(status.recent.total, status.usual.total)} />
+          <Tile label="Tonnage" value={`${fmt(status.recent.tonnageKg / 1000)} ton`} usual={status.usual.tonnageKg > 0 ? `${fmt(status.usual.tonnageKg / 1000)} ton` : null} diff={pctDiff(status.recent.tonnageKg, status.usual.tonnageKg)} />
+          <Tile label="Intensitet" value={status.recent.intensityPct != null ? `${Math.round(status.recent.intensityPct)} %` : "–"} usual={status.usual.intensityPct != null ? `${Math.round(status.usual.intensityPct)} %` : null} diff={null} />
+          <Tile label="Tid under belastning" value={`${Math.round(status.recent.minutes)} min`} usual={status.usual.minutes > 0 ? `${Math.round(status.usual.minutes)} min` : null} diff={pctDiff(status.recent.minutes, status.usual.minutes)} />
+        </div>
+
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
           {LOAD_LIFTS.map((lift) => {
-            const usual = status.usual[lift];
-            const diff = usual > 0 ? Math.round((status.recent[lift] / usual - 1) * 100) : null;
+            const diff = pctDiff(status.recent[lift], status.usual[lift]);
             return (
-              <div key={lift} className="rounded-lg border border-border bg-muted/30 p-3">
-                <div className="text-xs uppercase tracking-wide text-muted-foreground">{LIFT_LABEL[lift]}</div>
-                <div className="mt-1 text-xl font-semibold">{fmt(status.recent[lift])}</div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  vanlig vecka {fmt(usual)}{diff != null ? ` · ${diff > 0 ? "+" : ""}${diff} %` : ""}
-                </div>
+              <div key={lift} className="flex items-baseline justify-between gap-2 border-b border-border py-1">
+                <span className="text-muted-foreground">{LIFT_LABEL[lift]}</span>
+                <span className="font-medium">{fmt(status.recent[lift])}{diff != null ? <span className="ml-1 text-xs font-normal text-muted-foreground">{diff > 0 ? "+" : ""}{diff} %</span> : null}</span>
               </div>
             );
           })}
@@ -73,9 +76,23 @@ export function LifterLoadCard({ logs }: { logs: LoadSet[] }) {
           </ResponsiveContainer>
         </div>
         <p className="text-xs text-muted-foreground">
-          Staplarna visar poäng per vecka, måndag till söndag. Siffrorna ovanför gäller de senaste sju dagarna mot snittet för de fyra veckorna innan. Bara loggade set räknas, så assistans som inte fylls i syns inte här.
+          Staplarna visar poäng per vecka, måndag till söndag. Siffrorna ovanför gäller de senaste sju dagarna mot snittet för de fyra veckorna innan. Intensitet är snittet i böj, bänk och mark. Tiden är uppskattad: 3 sekunder per rep upp till RPE 6 och upp till 5 sekunder på RPE 10. Bara loggade set räknas.
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+const pctDiff = (now: number, usual: number) => (usual > 0 ? Math.round((now / usual - 1) * 100) : null);
+
+function Tile({ label, value, usual, diff }: { label: string; value: string; usual: string | null; diff: number | null }) {
+  return (
+    <div className="rounded-lg border border-border bg-muted/30 p-3">
+      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="mt-1 text-xl font-semibold">{value}</div>
+      <div className="mt-1 text-xs text-muted-foreground">
+        {usual ? `vanlig vecka ${usual}` : "inget att jämföra med"}{diff != null ? ` · ${diff > 0 ? "+" : ""}${diff} %` : ""}
+      </div>
+    </div>
   );
 }

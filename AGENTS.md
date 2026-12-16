@@ -36,7 +36,7 @@
 
 - Runner strength ("Löparstyrka"): fixed 2 days, no MEV floors/guards; running has priority.
 
-- Short full-body templates keep base slots via `applySessionSetBudget`; accessories trim first, main lifts ≥3; guards skip floors.
+- Short full-body templates keep base slots via `applySessionSetBudget`; accessories trim first, main lifts ≥3, no guard floors.
 
 - Catalog reads: shared defaults, owners, accepted care links, admins or RLS-visible prescriptions; expose only shared aliases and the availability singleton, to avoid catalog leakage.
 

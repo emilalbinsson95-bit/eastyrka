@@ -69,4 +69,4 @@
 - Block dates move only via `shift_mesocycle`; logged weeks refuse, so history never moves.
 - `orderWeeks` (exerciseOrder.ts) runs last: squat→deadlift→bench, heavy before volume; taxing work first.
 - `autoFillAccessories.ts`: never main lifts/variants; actively_confirmed=false.
-- Stats load: pure lifters → `strengthLoad.ts`; endurance athletes sRPE.
+- Stats load: pure lifters `strengthLoad.ts`, else sRPE.

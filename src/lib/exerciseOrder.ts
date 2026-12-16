@@ -3,9 +3,17 @@
  * Squat family → deadlift family → bench family → everything else (kept in
  * template order). Within one family the heavy row (fewer reps, higher RPE)
  * comes before volume rows (1.5 reps, byggövning, more reps).
+ * Two exceptions keep a session readable: a percent ladder stays together
+ * (ramp rows lightest first, then its top set), and the day's competition
+ * deadlift leads when the only squat work is a variation.
  */
 import type { TemplateExercise, TemplateWeek } from "@/lib/strengthTemplates";
 import { isOneAndHalfRep } from "@/lib/exerciseVariants";
+import { isCompLift } from "@/lib/liftIdentity";
+
+const RAMP_NOTE = "Procenttrappa · upptrappning";
+const TOP_NOTE = "Procenttrappa · toppset";
+const sameLift = (a: TemplateExercise, b: TemplateExercise) => a.exercise === b.exercise && (a.variation ?? "") === (b.variation ?? "");
 
 const NOT_MAIN = /split|bulgar|goblet|hack|pistol|step|rdl|romanian|rumänsk|stiff|good ?morning|dumbbell|hantel|db |leg press|benpress|calf|vad/i;
 
@@ -30,14 +38,25 @@ function effort(e: TemplateExercise): number {
 }
 
 export function orderSessionExercises(list: TemplateExercise[]): TemplateExercise[] {
+  const tops = list.filter((e) => e.notes?.startsWith(TOP_NOTE));
+  // Ramp rows travel with their top set instead of being sorted on their own.
+  const isRamp = (e: TemplateExercise) => Boolean(e.notes?.startsWith(RAMP_NOTE)) && tops.some((t) => sameLift(t, e));
+  const comp = (family: number) => list.some((e) => liftFamily(e) === family && isCompLift(e.exercise, e.variation));
+  const deadliftLeads = comp(1) && !comp(0);
+  const rank = (f: number) => (deadliftLeads && f < 2 ? 1 - f : f);
   return list
+    .filter((e) => !isRamp(e))
     .map((e, i) => ({ e, i, f: liftFamily(e) }))
     .sort((a, b) => {
-      if (a.f !== b.f) return a.f - b.f;
+      if (a.f !== b.f) return rank(a.f) - rank(b.f);
       if (a.f === 3) return a.i - b.i;
       return volumeRank(a.e) - volumeRank(b.e) || a.e.target_reps - b.e.target_reps || effort(b.e) - effort(a.e) || a.i - b.i;
     })
-    .map((x) => x.e);
+    .flatMap((x) => {
+      if (!x.e.notes?.startsWith(TOP_NOTE)) return [x.e];
+      const ramp = list.filter((r) => isRamp(r) && sameLift(r, x.e)).sort((a, b) => (a.target_pct ?? 0) - (b.target_pct ?? 0));
+      return [...ramp, x.e];
+    });
 }
 
 export function orderWeeks(weeks: TemplateWeek[]): TemplateWeek[] {

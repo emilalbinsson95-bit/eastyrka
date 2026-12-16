@@ -67,6 +67,6 @@
 - Today: `exerciseNames.ts` is display-only; offline saves use `insertLogsOrQueue`; no EAk/E1RM badges.
 - Hold/carry rows (`isTimedExercise`): seconds in reps, own progression/kg·s (`timedExercises.ts`), never main-lift volume/EAk.
 - Block dates move only via `shift_mesocycle`; logged weeks refuse, so history never moves.
-- `orderWeeks` (exerciseOrder.ts) runs last: squat→deadlift→bench, heavy before volume; taxing work first.
+- `orderWeeks` (exerciseOrder.ts) runs last: squat→deadlift→bench, heavy first; ladders ramp→top; comp deadlift before squat variants.
 - `autoFillAccessories.ts`: never main lifts/variants; actively_confirmed=false.
 - Stats: lifters `strengthLoad.ts`, others sRPE; coach-only deload advice `loadResponse.ts`, never plan writes.

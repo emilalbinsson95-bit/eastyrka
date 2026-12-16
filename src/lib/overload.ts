@@ -6,8 +6,8 @@
 //     with heavier bar speeds without adding meaningful fatigue.
 //  2. Commit to one deadlift stance — stop splitting main-stance adaptations;
 //     the second pull of the week becomes a secondary builder (deficit / RDL).
-//  3. Structured wave loading — replace flat weekly prescriptions with a 3-week
-//     undulating wave (5s → 4s → 3s/2s) across the working weeks.
+//  3. Structured wave loading — replace flat weekly prescriptions with a wave
+//     stretched across every working week, ending on the hardest step.
 //  4. Reduce weekly bench redundancy — consolidate bench work into at most
 //     three clearly differentiated days instead of four semi-heavy ones.
 
@@ -202,6 +202,21 @@ const WAVE: WaveStep[] = [
   { reps: 3, deadliftReps: 2, rpe: 8.5, pct: "88–91%" },
 ];
 
+/** Interpolate the original three-step wave over the coach's whole block. */
+export function waveStep(workingIndex: number, workingTotal: number): WaveStep {
+  const first = WAVE[0]!;
+  const last = WAVE[WAVE.length - 1]!;
+  if (workingTotal <= 1) return first;
+  const t = Math.max(0, Math.min(1, workingIndex / (workingTotal - 1)));
+  const lerp = (from: number, to: number) => from + (to - from) * t;
+  return {
+    reps: Math.round(lerp(first.reps, last.reps)),
+    deadliftReps: Math.round(lerp(first.deadliftReps, last.deadliftReps)),
+    rpe: Math.round(lerp(first.rpe, last.rpe) * 2) / 2,
+    pct: `${Math.round(lerp(79, 88))}–${Math.round(lerp(81, 91))}%`,
+  };
+}
+
 /** RPE removed in ramp-in weeks (mirrors applyAdjustments). */
 const RAMP_RPE_CUT = 1;
 
@@ -218,11 +233,12 @@ function waveSlot(sessionIndex: number, e: { exercise: string; variation?: strin
 function withWaveLoading(
   week: TemplateWeek,
   workingIndex: number,
+  workingTotal: number,
   intensityOffset: number,
   firstWeekRpe: Map<string, number>,
   rampCut = 0,
 ): TemplateWeek {
-  const step = WAVE[workingIndex % WAVE.length];
+  const step = waveStep(workingIndex, workingTotal);
   const sessions = week.sessions.map((s, si) => ({
     ...s,
     exercises: s.exercises.map((e) => {
@@ -254,7 +270,7 @@ function withWaveLoading(
     label: `${out.label} · Wave ${workingIndex + 1}`,
     notes: appendNote(
       out.notes,
-      `Wave loading week ${workingIndex + 1}/3 — main lifts ${step.reps}s @ ~${step.pct} (RPE ${step.rpe}).`,
+      `Wave loading week ${workingIndex + 1}/${workingTotal} — main lifts ${step.reps}s @ ~${step.pct} (RPE ${step.rpe}).`,
     ),
   };
 }
@@ -376,6 +392,7 @@ function withBenchConsolidation(week: TemplateWeek): TemplateWeek {
 export function applyOverload(weeks: TemplateWeek[], o: OverloadOptions, intensityOffset = 0, rampWeeks = 0): TemplateWeek[] {
   if (!overloadTouched(o)) return weeks;
   let workingIndex = 0;
+  const workingTotal = weeks.filter((w) => !isDeloadWeek(w)).length;
   const firstWeekRpe = new Map<string, number>();
   return weeks.map((week) => {
     let w = week;
@@ -390,7 +407,7 @@ export function applyOverload(weeks: TemplateWeek[], o: OverloadOptions, intensi
           }),
         );
       }
-      w = withWaveLoading(w, workingIndex, intensityOffset, firstWeekRpe, workingIndex < rampWeeks ? RAMP_RPE_CUT : 0);
+      w = withWaveLoading(w, workingIndex, workingTotal, intensityOffset, firstWeekRpe, workingIndex < rampWeeks ? RAMP_RPE_CUT : 0);
       workingIndex += 1;
     }
     if (o.overWarmSingles) w = withOverWarmSingles(w);
@@ -407,7 +424,7 @@ export function overloadSummary(o: OverloadOptions): string[] {
     out.push(
       `Deadlift stance committed to ${o.deadliftStance} — second pull becomes RDL / deficit`,
     );
-  if (o.waveLoading) out.push("Vågladdning 3 arbetsveckor: 5/4 reps @ RPE 7 → 4/3 @ RPE 8 → 3/2 @ RPE 8,5");
+  if (o.waveLoading) out.push("Vågladdning över alla arbetsveckor: 5/4 reps @ RPE 7 → 3/2 @ RPE 8,5, tyngst sista veckan");
   if (o.benchConsolidation)
     out.push("Bänken samlad i tungt pausbänkpass, volympass och smalt grepp");
   return out;

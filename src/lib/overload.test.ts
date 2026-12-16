@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyOverload, DEFAULT_OVERLOAD, overloadSummary } from "./overload";
 import { getTemplate } from "./strengthTemplates";
 import { pctOf1RM } from "./intensity";
+import { resizeTemplateWeeks } from "./blockLength";
 
 const weeks = () => getTemplate("standard-pl")!.buildWeeks(4);
 
@@ -103,6 +104,27 @@ describe("wave loading (fix 6)", () => {
   it("waves main lifts at RPE 7, 8 and 8.5 — never RPE 9–10 from a double-counted ramp", () => {
     const out = applyOverload(weeks(), { ...DEFAULT_OVERLOAD, waveLoading: true });
     expect([squatRpe(out[0]), squatRpe(out[1]), squatRpe(out[2])]).toEqual([7, 8, 8.5]);
+  });
+
+  it("stretches a four-week wave to RPE 7, 7.5, 8 and 8.5 without restarting", () => {
+    const base = resizeTemplateWeeks(weeks(), 4, false);
+    const out = applyOverload(base, { ...DEFAULT_OVERLOAD, waveLoading: true });
+    expect(out.map(squatRpe)).toEqual([7, 7.5, 8, 8.5]);
+    expect(out.map((w) => w.sessions.flatMap((s) => s.exercises).find(compSquat)?.target_reps)).toEqual([5, 4, 4, 3]);
+  });
+
+  it("keeps the hardest step last in a six-week wave", () => {
+    const base = resizeTemplateWeeks(weeks(), 6, false);
+    const out = applyOverload(base, { ...DEFAULT_OVERLOAD, waveLoading: true });
+    expect(out.map(squatRpe)).toEqual([7, 7.5, 7.5, 8, 8, 8.5]);
+  });
+
+  it("does not count an optional deload as a wave step", () => {
+    const base = resizeTemplateWeeks(weeks(), 4, true);
+    const out = applyOverload(base, { ...DEFAULT_OVERLOAD, waveLoading: true });
+    expect(out.slice(0, 4).map(squatRpe)).toEqual([7, 7.5, 8, 8.5]);
+    expect(out[4]?.kind).toBe("deload");
+    expect(squatRpe(out[4]!)).toBe(6);
   });
 
   it("keeps a coach's +0.5 RPE tuning through the whole wave", () => {

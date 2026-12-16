@@ -807,7 +807,7 @@ export function GenerateStrengthTemplateDialog({
               </div>
               <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" disabled={Boolean(blockName)} checked={effDeload} onChange={(e) => setWithDeload(e.target.checked)} />Avlastningsvecka sist (valfritt)</label>
               <p className="text-[11px] text-muted-foreground sm:col-span-2">Ingen avlastning läggs in automatiskt. Kryssa i rutan bara om du vill avsluta blocket med en lätt vecka.</p>
-              {defaultShape && effWorking > defaultShape.workingWeeks && <p className="text-[11px] text-muted-foreground sm:col-span-2">Längre block upprepar mallens vågor ({defaultShape.workingWeeks} veckor åt gången), så ansträngningen går inte över mallens tyngsta vecka. Totalt {effWorking + (effDeload ? 1 : 0)} veckor.</p>}
+              {defaultShape && effWorking > defaultShape.workingWeeks && <p className="text-[11px] text-muted-foreground sm:col-span-2">{overload.waveLoading ? `Vågladdningen fördelas över ${effWorking} arbetsveckor, med tyngsta steget sist.` : `Utan vågladdning upprepar längre block mallens vågor (${defaultShape.workingWeeks} veckor åt gången), så ansträngningen inte går över mallens tyngsta vecka.`} Totalt {effWorking + (effDeload ? 1 : 0)} veckor.</p>}
             </div>
           )}
 
@@ -892,7 +892,7 @@ export function GenerateStrengthTemplateDialog({
                   {
                     key: "waveLoading" as const,
                     title: "Vågladdning",
-                    desc: "Tre arbetsveckor: 5/4 reps @ RPE 7 → 4/3 reps @ RPE 8 → 3/2 reps @ RPE 8,5. Vågen styr reps och RPE på huvudlyften; valt setupplägg gäller då bara assistansen.",
+                    desc: "Vågen fördelas över blockets arbetsveckor, från 5/4 reps @ RPE 7 till 3/2 reps @ RPE 8,5. Sista veckan är tyngst. Vågen styr huvudlyften; valt setupplägg gäller då bara assistansen.",
                   },
                   {
                     key: "benchConsolidation" as const,

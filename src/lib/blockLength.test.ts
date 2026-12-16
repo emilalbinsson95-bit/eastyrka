@@ -8,8 +8,13 @@ const base = t.buildWeeks(4);
 const maxRpe = (w: ReturnType<typeof t.buildWeeks>) => Math.max(...w.flatMap((x) => x.sessions.flatMap((s) => s.exercises.map((e) => e.target_rpe ?? 0))));
 
 describe("block length", () => {
-  it("standard template is 3 working weeks + deload", () => {
-    expect(templateShape(base)).toEqual({ workingWeeks: 3, deload: true });
+  it("standard generation keeps three working weeks and no automatic deload", () => {
+    const shape = templateShape(base);
+    expect(shape).toEqual({ workingWeeks: 3, deload: false });
+    const generated = resizeTemplateWeeks(base, shape.workingWeeks, shape.deload);
+    expect(generated).toHaveLength(3);
+    expect(generated.every((week) => week.kind === "working")).toBe(true);
+    expect(generated).toEqual(base.slice(0, 3));
   });
   it("6 working weeks + deload gives 7 weeks, deload last", () => {
     const w = resizeTemplateWeeks(base, 6, true);
@@ -28,7 +33,7 @@ describe("block length", () => {
   });
   it("season block length follows coach choice", () => {
     const b: SeasonBlock = { id: "a", name: "A", focus: "volume", templateId: "standard-pl", startDate: "2026-11-02", daysPerWeek: 4, notes: "" };
-    expect(blockWeeks(b)).toBe(4);
+    expect(blockWeeks(b)).toBe(3);
     expect(blockWeeks({ ...b, workingWeeks: 6, deload: true })).toBe(7);
     expect(blockWeeks({ ...b, workingWeeks: 5, deload: false })).toBe(5);
   });

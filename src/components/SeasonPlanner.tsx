@@ -250,7 +250,7 @@ function BlockLengthControl({ block: b, index: i, onChange }: { block: SeasonBlo
   if (getTemplate(b.templateId)?.fixedPrescription) return <div><Label>Längd</Label><p className="mt-2 text-sm text-muted-foreground">1 vecka. Startveckan går inte att förlänga.</p></div>;
   const { workingWeeks, deload } = templateBlockShape(b);
   return <div className="space-y-2"><Label>Längd</Label><div className="flex flex-wrap items-center gap-3"><Select disabled={locked} value={String(workingWeeks)} onValueChange={(v) => onChange({ workingWeeks: Number(v) })}><SelectTrigger className="w-40" aria-label={`Arbetsveckor block ${i + 1}`}><SelectValue /></SelectTrigger><SelectContent>{Array.from({ length: 12 }, (_, n) => n + 1).map((n) => <SelectItem key={n} value={String(n)}>{n} arbetsv.</SelectItem>)}</SelectContent></Select>
-    <label className="flex items-center gap-2 text-sm"><Switch disabled={locked} checked={deload} onCheckedChange={(v) => onChange({ deload: v })} aria-label={`Avlastningsvecka block ${i + 1}`} />Avlastning sist</label></div></div>;
+    <label className="flex items-center gap-2 text-sm"><Switch disabled={locked} checked={deload} onCheckedChange={(v) => onChange({ deload: v })} aria-label={`Avlastningsvecka block ${i + 1}`} />Avlastning sist (valfritt)</label></div><p className="text-xs text-muted-foreground">Avstängd som standard. Lägg bara till en lätt vecka när du väljer det.</p></div>;
 }
 
 const FOCUS_TONE: Record<SeasonBlock["focus"], string> = { volume: "bg-secondary text-secondary-foreground", strength: "bg-primary/20 text-foreground", competition: "bg-primary text-primary-foreground" };

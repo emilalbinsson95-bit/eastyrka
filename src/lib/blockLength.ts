@@ -3,10 +3,10 @@ import type { TemplateWeek } from "@/lib/strengthTemplates";
 export const MIN_WORKING_WEEKS = 1;
 export const MAX_WORKING_WEEKS = 12;
 
-/** Template default: working weeks and whether it ends in a deload. */
+/** Generation default: keep the working wave; a deload is always coach opt-in. */
 export function templateShape(weeks: TemplateWeek[]): { workingWeeks: number; deload: boolean } {
   const working = weeks.filter((w) => w.kind !== "deload").length;
-  return { workingWeeks: Math.max(1, working), deload: weeks.some((w) => w.kind === "deload") };
+  return { workingWeeks: Math.max(1, working), deload: false };
 }
 
 /**

@@ -3,8 +3,8 @@
 // Mike Tuscherer / RTS (autoregulated RPE, fatigue-aware progression),
 // Josef Eriksson (Swedish powerlifting: technical high-frequency squats, competition specificity).
 //
-// All templates use RPE as the intensity metric and progress volume/intensity across weeks
-// with a built-in deload on the final week. Everything is editable after generation.
+// All templates use RPE as the intensity metric and progress volume/intensity across weeks.
+// Their light final week is available only as a coach opt-in, never a generation default.
 //
 // Frequency (days/week) is a first-class input: each template shapes its own session list
 // for 3 / 4 / 5 / 6 days — condensing key work when frequency drops, adding targeted
@@ -940,7 +940,7 @@ export const STRENGTH_TEMPLATES: StrengthTemplate[] = [
   {
     id: "standard-pl",
     name: "Standard powerlifting",
-    short: "Balanced SBD — 3–6 days / 4 weeks",
+    short: "Balanced SBD — 3–6 days / 3 weeks + optional deload",
     goal: "Balanced squat / bench / deadlift block. Each lift trained 2× per week at 4 days.",
     weeks: 4,
     daysPerWeek: 4,
@@ -952,7 +952,7 @@ export const STRENGTH_TEMPLATES: StrengthTemplate[] = [
   {
     id: "squat-focus",
     name: "Squat focus",
-    short: "3× squat/week — 3–6 days / 4 weeks",
+    short: "3× squat/week — 3–6 days / 3 weeks + optional deload",
     goal: "Bring up the squat with high-frequency technical work + volume block.",
     weeks: 4,
     daysPerWeek: 4,
@@ -964,7 +964,7 @@ export const STRENGTH_TEMPLATES: StrengthTemplate[] = [
   {
     id: "bench-focus",
     name: "Bench focus",
-    short: "3× bench/week — 3–6 days / 4 weeks",
+    short: "3× bench/week — 3–6 days / 3 weeks + optional deload",
     goal: "Bring up the bench with variation, hypertrophy, and technique days.",
     weeks: 4,
     daysPerWeek: 4,
@@ -976,7 +976,7 @@ export const STRENGTH_TEMPLATES: StrengthTemplate[] = [
   {
     id: "deadlift-focus",
     name: "Deadlift focus",
-    short: "2× pull + posterior — 3–6 days / 4 weeks",
+    short: "2× pull + posterior — 3–6 days / 3 weeks + optional deload",
     goal: "Bring up the deadlift — deficit for the floor, block pull for lockout, RDL volume.",
     weeks: 4,
     daysPerWeek: 4,
@@ -988,7 +988,7 @@ export const STRENGTH_TEMPLATES: StrengthTemplate[] = [
   {
     id: "bench-only",
     name: "Bench only + accessories",
-    short: "3× bench + assistance — 3–6 days / 4 weeks",
+    short: "3× bench + assistance — 3–6 days / 3 weeks + optional deload",
     goal: "Full bench specialization. Every session serves the press.",
     weeks: 4,
     daysPerWeek: 3,
@@ -1000,7 +1000,7 @@ export const STRENGTH_TEMPLATES: StrengthTemplate[] = [
   {
     id: "athletic-power",
     name: "Athletic / power",
-    short: "Power cleans + jumps — 2–4 days / 4 weeks",
+    short: "Power cleans + jumps — 2–4 days / 3 weeks + optional deload",
     goal: "Explosive full-body power for sport and general fitness: cleans, jumps, throws, unilateral strength. Coexists with running or practice.",
     weeks: 4,
     daysPerWeek: 3,
@@ -1011,8 +1011,8 @@ export const STRENGTH_TEMPLATES: StrengthTemplate[] = [
   },
   {
     id: "full-body-50", name: "Helkropp — 2 dagar, ca 50 min",
-    short: "5 övningar och 12 arbetsset per pass — 4 veckor",
-    goal: "Två effektiva helkroppspass för styrka och muskelmassa. Ben, press och drag i båda passen. Cirka 50 minuter inklusive uppvärmning vid angiven vila; separat flow ingår inte. Vecka 4 är lättare.",
+    short: "5 övningar och 12 arbetsset per pass — 3 veckor + valfri avlastning",
+    goal: "Två effektiva helkroppspass för styrka och muskelmassa. Ben, press och drag i båda passen. Cirka 50 minuter inklusive uppvärmning vid angiven vila; separat flow ingår inte. Avlastning läggs bara till om coachen väljer det.",
     weeks: 4, daysPerWeek: 2, minDays: 2, maxDays: 2,
     inspiration: "Flerledsövningar, RPE 7–8 och begränsad volym. Inga set till failure.",
     buildWeeks: fullBody50, skipVolumeFloors: true, sessionSetBudget: 12,
@@ -1020,7 +1020,7 @@ export const STRENGTH_TEMPLATES: StrengthTemplate[] = [
   {
     id: "runner-strength",
     name: "Styrka för löpare",
-    short: "Tungt + explosivt + prehab — 2 dagar / 4 veckor",
+    short: "Tungt + explosivt + prehab — 2 dagar / 3 veckor + valfri avlastning",
     goal: "Styrka som komplement till löpning: tung styrka med få reps och plyometri för löpekonomi, prehab för vader, skenben, höft och ljumske. Låg volym så att löpningen går först.",
     weeks: 4,
     daysPerWeek: 2,

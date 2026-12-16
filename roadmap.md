@@ -16,6 +16,7 @@ Prioriterat efter nytta: först det som visar varför lyft står still, sedan de
 - [ ] Coachbeslut i dokumentet (setdos, mätsingel, max reps i böj/mark m.m.) — dokumentets förslag gäller tills Emil säger annat.
 
 ## Aktuellt
+- [x] Automatisk avlastningsvecka borttagen ur nya genererade block och säsongsplaner; tre arbetsveckor är standard, manuell avlastning finns kvar och sparade program är orörda. Riktade tester, 588 totalt och webbläsarprov på Alex utan sparande gröna.
 - [x] Coachvarning för avlastning: belastning + uppmätt styrka, med upprepat tapp/flera lyft/dagsform som stöd; synlig i statistik och på coachöversikten, utan automatiska planändringar. 13 riktade tester, 588 totalt och webbläsarprov med isolerad testdata gröna.
 - [x] Calgary-idéer som coachval i vanliga mallar: toppset + 5 % lastdrop samt bakset på 65/68/72/76 % av dagens E1RM, med oförändrat setantal och utan ändrade sparade program. Generatorvyn provkörd på Alex utan sparande; 581 tester och bygge gröna.
 - [x] Saknade delar (Emil 2026-11-20): uppföljning mellan block (e1RM start→slut, följsamhet, RPE-avvikelse) på atletsidan och i Analys; förslag när ett lyft står still två avslutade block i rad (toppningar undantagna); varning för överlappande planer (passdatum) på atletsidan och blocklistan; kontroll före publicering (pass, vikter, volym, återhämtning, krockar) med "Publicera ändå". Provat som Emil på Mattis, Vincent, Hanna och Shadi utan att publicera. 526 tester.

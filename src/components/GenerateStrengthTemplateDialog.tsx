@@ -278,7 +278,7 @@ export function GenerateStrengthTemplateDialog({
   const [workingWeeks, setWorkingWeeks] = useState<number | null>(defaultWorkingWeeks ?? null);
   const [withDeload, setWithDeload] = useState<boolean | null>(defaultDeload ?? null);
   const effWorking = workingWeeks ?? defaultShape?.workingWeeks ?? 3;
-  const effDeload = withDeload ?? defaultShape?.deload ?? true;
+  const effDeload = withDeload ?? defaultShape?.deload ?? false;
   const [vbOptions, setVbOptions] = useState<VolumeBenchOptions>(DEFAULT_VOLUME_BENCH);
   const [vbSeen, setVbSeen] = useState(false);
   const isVolumeBench = template?.id === VOLUME_BENCH_ID;
@@ -669,9 +669,8 @@ export function GenerateStrengthTemplateDialog({
             <Sparkles className="h-4 w-4" /> Strength templates
           </DialogTitle>
           <DialogDescription>
-            For {athleteName}. Pre-built 4-week blocks: effort is set with RPE (how many reps you
-            had left in each set), with priority on your competition lifts. Everything is editable
-            after generation.
+            För {athleteName}. Mallarna styr ansträngningen med RPE och prioriterar tävlingslyften.
+            Inga avlastningsveckor läggs in automatiskt. Allt går att redigera efter genereringen.
           </DialogDescription>
         </DialogHeader>
 
@@ -695,7 +694,7 @@ export function GenerateStrengthTemplateDialog({
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-medium">{t.name}</div>
                   <Badge variant="outline" className="text-[10px]">
-                    {t.daysPerWeek}d × {t.weeks}w
+                    {t.daysPerWeek}d × {templateShape(t.buildWeeks(t.daysPerWeek)).workingWeeks}w
                   </Badge>
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">{t.short}</div>
@@ -806,7 +805,8 @@ export function GenerateStrengthTemplateDialog({
                   {Array.from({ length: MAX_WORKING_WEEKS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} {n === 1 ? "vecka" : "veckor"}{n === defaultShape?.workingWeeks ? " (mallens)" : ""}</option>)}
                 </select>
               </div>
-              <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" disabled={Boolean(blockName)} checked={effDeload} onChange={(e) => setWithDeload(e.target.checked)} />Avlastningsvecka sist</label>
+              <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" disabled={Boolean(blockName)} checked={effDeload} onChange={(e) => setWithDeload(e.target.checked)} />Avlastningsvecka sist (valfritt)</label>
+              <p className="text-[11px] text-muted-foreground sm:col-span-2">Ingen avlastning läggs in automatiskt. Kryssa i rutan bara om du vill avsluta blocket med en lätt vecka.</p>
               {defaultShape && effWorking > defaultShape.workingWeeks && <p className="text-[11px] text-muted-foreground sm:col-span-2">Längre block upprepar mallens vågor ({defaultShape.workingWeeks} veckor åt gången), så ansträngningen går inte över mallens tyngsta vecka. Totalt {effWorking + (effDeload ? 1 : 0)} veckor.</p>}
             </div>
           )}
@@ -892,7 +892,7 @@ export function GenerateStrengthTemplateDialog({
                   {
                     key: "waveLoading" as const,
                     title: "Vågladdning",
-                    desc: "Tre veckor: 5/4 reps @ RPE 7 → 4/3 reps @ RPE 8 → 3/2 reps @ RPE 8,5 → deload. Vågen styr reps och RPE på huvudlyften; valt setupplägg gäller då bara assistansen.",
+                    desc: "Tre arbetsveckor: 5/4 reps @ RPE 7 → 4/3 reps @ RPE 8 → 3/2 reps @ RPE 8,5. Vågen styr reps och RPE på huvudlyften; valt setupplägg gäller då bara assistansen.",
                   },
                   {
                     key: "benchConsolidation" as const,

@@ -7,7 +7,7 @@
 //  2. Commit to one deadlift stance — stop splitting main-stance adaptations;
 //     the second pull of the week becomes a secondary builder (deficit / RDL).
 //  3. Structured wave loading — replace flat weekly prescriptions with a 3-week
-//     undulating wave (5s → 4s → 3s/2s) ahead of the deload.
+//     undulating wave (5s → 4s → 3s/2s) across the working weeks.
 //  4. Reduce weekly bench redundancy — consolidate bench work into at most
 //     three clearly differentiated days instead of four semi-heavy ones.
 
@@ -407,7 +407,7 @@ export function overloadSummary(o: OverloadOptions): string[] {
     out.push(
       `Deadlift stance committed to ${o.deadliftStance} — second pull becomes RDL / deficit`,
     );
-  if (o.waveLoading) out.push("Vågladdning 3 veckor: 5/4 reps @ RPE 7 → 4/3 @ RPE 8 → 3/2 @ RPE 8,5 → deload");
+  if (o.waveLoading) out.push("Vågladdning 3 arbetsveckor: 5/4 reps @ RPE 7 → 4/3 @ RPE 8 → 3/2 @ RPE 8,5");
   if (o.benchConsolidation)
     out.push("Bänken samlad i tungt pausbänkpass, volympass och smalt grepp");
   return out;

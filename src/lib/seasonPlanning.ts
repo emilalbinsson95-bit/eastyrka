@@ -4,6 +4,7 @@ import { getTemplate } from "@/lib/strengthTemplates";
 import { DEFAULT_TUNING } from "@/lib/individualisation";
 import { ACCESSORY_SET_PROTOCOL_IDS, DEFAULT_SET_PROTOCOLS, MAIN_SET_PROTOCOL_IDS } from "@/lib/setProtocols";
 import { peakPeriodDays } from "@/lib/peakingDates";
+import { templateShape } from "@/lib/blockLength";
 
 export const generatorSettingsSchema = z.object({
   extraSets: z.object({ squat:z.boolean(), bench:z.boolean(), deadlift:z.boolean() }).default({squat:false,bench:false,deadlift:false}),
@@ -60,14 +61,13 @@ export function blockWeeks(block: SeasonBlock): number {
   const shape = templateBlockShape(block);
   return shape.workingWeeks + (shape.deload ? 1 : 0);
 }
-/** Working weeks and deload for a template block, falling back to the template's own shape. */
+/** Working weeks for a template block; deload is never added unless the coach chose it. */
 export function templateBlockShape(block: SeasonBlock): { workingWeeks: number; deload: boolean } {
   const t = getTemplate(block.templateId);
   // Fixed one-off weeks (start week) are always exactly one week.
   if (t?.fixedPrescription) return { workingWeeks: t.weeks, deload: false };
-  const defaultDeload = t ? t.buildWeeks(t.daysPerWeek).some((w) => w.kind === "deload") : true;
-  const defaultWorking = (t?.weeks ?? 4) - (defaultDeload ? 1 : 0);
-  return { workingWeeks: block.workingWeeks ?? defaultWorking, deload: block.deload ?? defaultDeload };
+  const shape = t ? templateShape(t.buildWeeks(t.daysPerWeek)) : { workingWeeks: 3, deload: false };
+  return { workingWeeks: block.workingWeeks ?? shape.workingWeeks, deload: block.deload ?? false };
 }
 export function validSeasonDate(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parseISO(value).getTime()) && format(parseISO(value), "yyyy-MM-dd") === value;

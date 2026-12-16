@@ -22,7 +22,7 @@ describe("integrated flexible season", () => {
     blocks.splice(1,0,{...blocks[0],id:"strength",startDate:"2026-11-16"});
     blocks[2]={...blocks[2],startDate:"2026-12-14",peakWeeks:3};
     blocks[2].mesocycleId = "22222222-2222-2222-2222-222222222222";
-    const shifted = rescheduleFuture(blocks, "strength", { startDate: "2026-11-23" });
+    const shifted = rescheduleFuture(blocks, "strength", { startDate: "2026-11-30" });
     expect(shifted[2]).toEqual(blocks[2]);
     expect(validateSeason(shifted, "2027-02-01")).toContain("överlapp");
   });

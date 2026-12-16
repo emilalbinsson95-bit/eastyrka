@@ -39,15 +39,16 @@ describe("coach season planning", () => {
     expect(blocks[0].manualWeeks).toBe(4);
     expect(blockWeeks({ ...blocks[0], manualWeeks: undefined })).toBe(4);
   });
-  it("places four volume weeks and six D0 weeks consecutively before the meet", () => {
+  it("places three volume weeks without deload and six D0 weeks before the meet", () => {
     const blocks = defaultSeason("2026-10-19");
-    expect(blocks.map((b) => b.startDate)).toEqual(["2026-10-19", "2026-11-16"]);
-    expect(blockEnd(blocks[1])).toBe("2026-12-27");
-    expect(validateSeason(blocks, "2026-12-28")).toBeNull();
+    expect(blockWeeks(blocks[0])).toBe(3);
+    expect(blocks.map((b) => b.startDate)).toEqual(["2026-10-19", "2026-11-09"]);
+    expect(blockEnd(blocks[1])).toBe("2026-12-20");
+    expect(validateSeason(blocks, "2026-12-21")).toBeNull();
   });
   it("rejects overlap with a competition or between blocks", () => {
     const blocks = defaultSeason("2026-10-19");
-    expect(validateSeason(blocks, "2026-12-27")).toContain("tävlingsdatumet");
+    expect(validateSeason(blocks, "2026-12-20")).toContain("tävlingsdatumet");
     blocks[1].startDate = blocks[0].startDate;
     expect(validateSeason(blocks, "")).toContain("överlapp");
   });
@@ -56,7 +57,7 @@ describe("coach season planning", () => {
     const changed = blocks.map((b, i) => i === 0 ? { ...b, templateId: "peak-3w", daysPerWeek: 3 } : b);
     const result = scheduleBlocks(changed, "2026-10-19");
     expect(result[1].startDate).toBe("2026-11-09");
-    expect(blocks[1].startDate).toBe("2026-11-16");
+    expect(blocks[1].startDate).toBe("2026-11-09");
   });
   it("validates frequency for the selected template", () => {
     const blocks = defaultSeason("2026-10-19");

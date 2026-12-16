@@ -148,8 +148,8 @@ export function fillSuggestedLoads(weeks: TemplateWeek[], baselines: HistBaselin
 export const WEEKLY_LOAD_PUSH = 0.015;
 
 /**
- * 3 working weeks + deload: suggested kg rise ~1–2 % per working week on top of
- * the first full working week. Ramp-in, deload, peak and taper weeks are left
+ * Suggested kg rise ~1–2 % per working week on top of the first full working
+ * week. Ramp-in, optional deload, peak and taper weeks are left
  * alone, as are percent rows, push rows (own progression), technique and
  * builder rows (double progression).
  */

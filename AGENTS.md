@@ -50,7 +50,7 @@
 - Represent own season blocks with `templateId: "manual"` and `manualWeeks`; create draft mesocycles and reuse the week/session editor without generator logic, so coaches control prescriptions.
 <!-- LOVABLE:END -->
 - D0 peak weeks start on their first session (zero-based days).
-- `resizeTemplateWeeks` sets block length before modifiers, repeating the wave so effort never exceeds its hardest week.
+- `resizeTemplateWeeks` sizes blocks before modifiers; waves never exceed the hardest week and deload is coach opt-in.
 - EAk presets (`eakStrategy.ts`) write the same strategy columns; generator EAk advice (`eakStatus.ts`) only fills coach-chosen set deltas, so nothing bypasses coach approval.
 - Metrics: liftMetrics.ts; % rows: percentRows.ts (no protocols; guards skip light rows).
 - RPE is NULL only on % rows and Calgary backoffs; readers use `isRatedRpe`.
@@ -63,7 +63,7 @@
 - Block follow-up lives in `blockReview.ts` (published weeks only; peak blocks shown but never judged for stalls), overlaps in `planOverlaps.ts` (session dates, not week starts, because D0 weeks start on any weekday) and the pre-publish checklist in `publishCheck.ts`; all three only inform — the coach can always publish and nothing is changed automatically.
 - Coach notices (coach_notices) reach athletes via accepted coach_athletes links only (`is_accepted_athlete_of`), never `is_coach_of`, because admins pass is_coach_of for everyone and would broadcast to every athlete.
 - Coach baseline writes copy into push_state.plan_e1rm via the baselines_sync_push_plan trigger (coach auth only, one direction), so push loads follow coach-set maxima without push ever moving EAk baselines.
-- Suggested weights rise WEEKLY_LOAD_PUSH (1.5 %) per working week after the first full one (`applyWeeklyLoadPush`, last step); ramp/deload/peak/taper, %, push, builder and technique rows untouched, because Emil wants deliberate push in 3+1 blocks.
+- Suggested weights rise WEEKLY_LOAD_PUSH (1.5 %) per working week after the first full one (`applyWeeklyLoadPush`, last step); ramp/deload/peak/taper, %, push, builder and technique rows untouched.
 - Today: `exerciseNames.ts` is display-only; offline saves use `insertLogsOrQueue`; no EAk/E1RM badges.
 - Hold/carry rows (`isTimedExercise`): seconds in reps, own progression/kg·s (`timedExercises.ts`), never main-lift volume/EAk.
 - Block dates move only via `shift_mesocycle`; logged weeks refuse, so history never moves.

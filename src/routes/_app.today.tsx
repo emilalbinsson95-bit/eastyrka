@@ -925,7 +925,11 @@ function PlannedExerciseRow({
           {capHit && !isDone && <p role="alert" className="mt-2 rounded-md border border-destructive/50 bg-destructive/10 p-2 text-sm">Över RPE-taket – sänk till {capReducedKg} kg på resterande set. Du väljer själv; din coach ser att taket passerades.</p>}
           {isCalgaryRules(ex.rules_version) && <p className="mt-2 text-sm">Logga toppsetet först; det styr vikten på bakseten. {calgaryTarget && !isDone && completed > 0 && <span className="font-medium">Nästa set: {calgaryTarget.reps} reps{calgaryTarget.weight != null ? ` · ${calgaryTarget.weight} kg` : ""} · {calgaryTarget.label}.</span>}</p>}
           {(ex.builder_lift || builder.timed) && <BuilderTargetBox timed={builder.timed} target={builder.target} last={builder.last} met={builder.met} loading={builder.loading} />}
-          {!pctRow && !ex.builder_lift && (ex.push_main || ex.target_weight_kg == null) && <p className="mt-2 text-sm">{ex.push_main && ex.rules_version !== "push-2.0" ? "Detta sparade pass har samma målvikter för huvudseten. Logga faktisk RPE; sänk vikten om den blir för tung. Ändrad vikt ger ingen automatisk höjning." : firstSetInstruction(ex.target_weight_kg, ex.target_rpe)}</p>}
+          {!pctRow && !ex.builder_lift && (ex.push_main || ex.target_weight_kg == null) && <div className="mt-2 rounded-md border border-border bg-muted/40 p-3 text-sm" data-testid="working-set-guidance">
+            <p className="mb-1 font-medium">{ex.push_main && ex.rules_version !== "push-2.0" ? "Följ de planerade vikterna" : "Sikta på rätt ansträngning"}</p>
+            <p className="whitespace-pre-line">{ex.push_main && ex.rules_version !== "push-2.0" ? "Detta sparade pass har samma målvikter för huvudseten. Logga faktisk RPE; sänk vikten om den blir för tung. Ändrad vikt ger ingen automatisk höjning." : firstSetInstruction(ex.target_weight_kg, ex.target_rpe)}</p>
+            {ex.push_main && ex.rules_version === "push-2.0" && <p className="mt-2 text-xs text-muted-foreground">När alla set är loggade: tryck på ”Avsluta lyftet” nedan för att få besked om nästa startvikt. Publicerade pass ändras inte automatiskt.</p>}
+          </div>}
           {athleteNote(ex.notes) && !ex.notes!.startsWith("Fyra arbetsset på angiven vikt.") && (
             <p className="mt-1 whitespace-pre-line text-xs italic text-muted-foreground">
               {athleteNote(ex.notes)}

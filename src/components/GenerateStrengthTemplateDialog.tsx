@@ -1,5 +1,5 @@
 import { dMinus21, frozenPeakBaseline } from "@/lib/taperFollowup";
-import { applyPushProgression, PUSH_RULES_VERSION, type PushConfig, type PushExercise } from "@/lib/pushProgression";
+import { applyPushProgression, selectedBlockPush, PUSH_RULES_VERSION, type PushConfig, type PushExercise } from "@/lib/pushProgression";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -54,7 +54,7 @@ import {
 } from "@/lib/overload";
 import { applyCoachSingles } from "@/lib/coachSingles";
 import { applyPeakSingles, suggestOpeners, OPENER_LABELS } from "@/lib/peakOpeners";
-import { compLiftKey } from "@/lib/liftIdentity";
+import { compLiftKey, isCompLift } from "@/lib/liftIdentity";
 import { cn } from "@/lib/utils";
 import { DEFAULT_STRENGTH_VOLUME, volumeProfileFromRow } from "@/lib/strengthVolumeProfile";
 import { applyBlockVolume, evaluateBlock, type VolumeTolerance } from "@/lib/blockVolume";
@@ -370,6 +370,8 @@ export function GenerateStrengthTemplateDialog({
   );
 
   const [overload, setOverload] = useState<OverloadOptions>(DEFAULT_OVERLOAD);
+  const [usePush, setUsePush] = useState(false);
+  const blockPush = useMemo(() => selectedBlockPush(pushQuery.data ?? [], usePush && !isPeaking && !isFixed && !isTimeLimited && !template?.skipVolumeFloors), [pushQuery.data, usePush, isPeaking, isFixed, isTimeLimited, template]);
   useEffect(() => { if (daysPerWeek < 4) setOverload((o) => (o.benchConsolidation ? { ...o, benchConsolidation: false } : o)); }, [daysPerWeek]);
   const [setProtocols, setSetProtocols] = useState<SetProtocolOptions>(DEFAULT_SET_PROTOCOLS);
   const [heavySingles, setHeavySingles] = useState<GeneratorSettings["heavySingles"]>({ enabled: false, rpe: 8, weeks: [2, 3] });
@@ -391,10 +393,10 @@ export function GenerateStrengthTemplateDialog({
   useEffect(() => {
     if (settingsLoaded || !preferencesQuery.isSuccess) return;
     const saved = preferencesQuery.data;
-    if (saved) { setTuning(saved.tuning); setSetProtocols(saved.setProtocols); if (saved.overload) setOverload(saved.overload); setVolumeDeltas(saved.volumeDeltas); setHeavySingles(saved.heavySingles); setPeakOptions(saved.peak); setExtraSets(saved.extraSets);setRoundingKg(saved.roundingKg); setBuilders(saved.builders ?? {}); setLadder(saved.ladder ?? {}); }
+    if (saved) { setUsePush(saved.usePush); setTuning(saved.tuning); setSetProtocols(saved.setProtocols); if (saved.overload) setOverload(saved.overload); setVolumeDeltas(saved.volumeDeltas); setHeavySingles(saved.heavySingles); setPeakOptions(saved.peak); setExtraSets(saved.extraSets);setRoundingKg(saved.roundingKg); setBuilders(saved.builders ?? {}); setLadder(saved.ladder ?? {}); }
     setSettingsLoaded(true);
   }, [preferencesQuery.isSuccess, preferencesQuery.data, settingsLoaded]);
-  const settings: GeneratorSettings = { tuning, overload, setProtocols, volumeDeltas, heavySingles, peak: peakOptions,extraSets,roundingKg, builders, ladder };
+  const settings: GeneratorSettings = { usePush, tuning, overload, setProtocols, volumeDeltas, heavySingles, peak: peakOptions,extraSets,roundingKg, builders, ladder };
   const savePreferences = useMutation({
     mutationFn: async () => {
       const parsed = generatorSettingsSchema.parse(settings);
@@ -426,7 +428,7 @@ export function GenerateStrengthTemplateDialog({
       // Runner strength keeps its fixed dose: no data-driven extra sets.
       // Suggestions are displayed, but only coach-approved deltas alter the plan.
       // Byggövning: same step as weak points, only for full templates (never runner/short/start/peak).
-      const pushLifts = new Set<BuilderLift>((pushQuery.data ?? []).filter((c) => c.enabled).map((c) => (c.lift === "sumo" || c.lift === "conventional" ? "deadlift" : c.lift) as BuilderLift));
+      const pushLifts = new Set<BuilderLift>(blockPush.map((c) => (c.lift === "sumo" || c.lift === "conventional" ? "deadlift" : c.lift) as BuilderLift));
       const floor = Object.fromEntries((["squat", "bench", "deadlift"] as const).map((l) => [l, Math.round(6 * Math.min(1, volumeFactorForCategory(l === "squat" ? "squat" : l === "bench" ? "horizontal-press" : "hinge", volumeProfile)))]));
       // Procenttrappa (steg 9): coach-chosen per lift, never together with push on the same lift.
       const laddered = template?.skipVolumeFloors ? weeks : applyPercentLadder(weeks, Object.fromEntries(Object.entries(ladder).filter(([l]) => !pushLifts.has(l as BuilderLift))), { overrides: ladderOverrides, topSetScale: tuning.volume * tuning.mainLifts });
@@ -444,10 +446,10 @@ export function GenerateStrengthTemplateDialog({
       const changedByGuards = guarded.some((w, wi) => w.sessions.some((session, si) => session.exercises.some((e, ei) => e.target_sets !== adapted.weeks[wi]?.sessions[si]?.exercises[ei]?.target_sets)));
       return { weeks: applyVolumeGuards(applyCoachSingles(applySetProtocols(guarded, effProtocols), heavySingles, Boolean(template?.skipVolumeFloors)),volumeProfile), warnings: [...adapted.warnings, ...(changedByGuards ? guarded.flatMap((w,wi)=>w.sessions.flatMap((session,si)=>session.exercises.flatMap((e,ei)=>{const before=adapted.weeks[wi]?.sessions[si]?.exercises[ei]?.target_sets;return before!=null&&before!==e.target_sets?[`${e.exercise}: ${before} → ${e.target_sets} set (slutvakt: pass/vecka).`]:[]}))) : [])] };
     },
-    [finalWeeks, overload, rampWeeks, tuning.intensity, isPeaking, isTimeLimited, isFixed, template, baseWeeks, weakIds, styleQuery.data, setProtocols, blockEvals, volumeDeltas, heavySingles, volumeProfileQuery.data, volumeProfile, peakOptions, openerSuggestions, builders, pushQuery.data, ladder, ladderOverrides, tuning.volume, tuning.mainLifts],
+    [finalWeeks, overload, rampWeeks, tuning.intensity, isPeaking, isTimeLimited, isFixed, template, baseWeeks, weakIds, styleQuery.data, setProtocols, blockEvals, volumeDeltas, heavySingles, volumeProfileQuery.data, volumeProfile, peakOptions, openerSuggestions, builders, blockPush, ladder, ladderOverrides, tuning.volume, tuning.mainLifts],
   );
   const plannedWeeks = useMemo(() => {
-    const pushed = isPeaking || isFixed || template?.skipVolumeFloors || isTimeLimited ? blockResult.weeks : applyPushProgression(blockResult.weeks, (pushQuery.data ?? []).filter((c) => !ladderBlocksPush(ladder, c.lift)), styleQuery.data, rampWeeks);
+    const pushed = isPeaking || isFixed || template?.skipVolumeFloors || isTimeLimited ? blockResult.weeks : applyPushProgression(blockResult.weeks, blockPush.filter((c) => !ladderBlocksPush(ladder, c.lift)), styleQuery.data, rampWeeks);
     // Fixed start week keeps its RPE 10 triples without weights; peaks keep their own loads.
     if (isFixed || isPeaking) return orderWeeks(pushed);
     const finished = finishLightWeeks(pushed, rampWeeks);
@@ -456,7 +458,7 @@ export function GenerateStrengthTemplateDialog({
     const filled = fillSuggestedLoads(finished, historyQuery.data?.baselines ?? [], styleQuery.data ?? null);
     // Deliberate 1–2 %/week push on suggested weights; runner/short templates keep flat loads.
     return orderWeeks(template?.skipVolumeFloors || isTimeLimited ? filled : applyWeeklyLoadPush(filled, rampWeeks));
-  }, [blockResult.weeks,pushQuery.data,styleQuery.data,rampWeeks,loadsOn,isPeaking,isFixed,isTimeLimited,template,ladder,historyQuery.data]);
+  }, [blockResult.weeks,blockPush,styleQuery.data,rampWeeks,loadsOn,isPeaking,isFixed,isTimeLimited,template,ladder,historyQuery.data]);
 
   const weeklySets = useMemo(() => {
     const m = templateWeeklySets(plannedWeeks);
@@ -478,7 +480,7 @@ export function GenerateStrengthTemplateDialog({
       if (peakDateError) throw new Error(peakDateError);
       if (isPeaking && (peakOptions.singles === "unset" || (peakOptions.singles === "yes" && !peakOptions.weeks.some((w) => w < peakWeeks)))) throw new Error("Välj om atleten behöver singlar och minst en vecka om svaret är ja.");
       if (!settingsLoaded || preferencesQuery.isError) throw new Error("Coachvalen kunde inte laddas. Försök igen.");
-      if (pushQuery.isLoading || pushQuery.isError) throw new Error("Viktprogressionen kunde inte laddas. Försök igen.");
+      if (usePush && (pushQuery.isLoading || pushQuery.isError)) throw new Error("Viktprogressionen kunde inte laddas. Försök igen.");
       if (volumeProfileQuery.isLoading || volumeProfileQuery.isError || historyQuery.isLoading || historyQuery.isError) throw new Error("Athlete history or volume profile is not available yet. Try again.");
       const weeks = plannedWeeks.length > 0 ? plannedWeeks : baseWeeks;
       if (isVolumeBench && !vbSeen) throw new Error("Kryssa i \"Jag har sett mängden\" innan utkastet sparas.");
@@ -867,9 +869,15 @@ export function GenerateStrengthTemplateDialog({
           </fieldset>}
           {/* ---- overload pushing ---- */}
           {!isPeaking && !isFixed && !isTimeLimited && !template?.skipVolumeFloors && <div className="space-y-2 rounded-lg border border-border p-3" data-testid="generator-push-choice">
+            <label className="flex items-center gap-2 text-sm font-medium"><Checkbox checked={usePush} onCheckedChange={v => setUsePush(v === true)} disabled={!settingsLoaded} />Använd push i detta block</label>
             <PushSettingsButton athleteId={athleteId} />
+            {!usePush && <p className="text-sm font-medium">Vanlig RPE-stegring används i detta block. Huvudlyften kan nå RPE 8,5; push-valen nedan används inte.</p>}
             <p className="text-sm">{pushQuery.isLoading ? "Laddar sparade push-val…" : pushQuery.isError ? "Push-valen kunde inte laddas." : (pushQuery.data ?? []).some(c => c.enabled) ? `Sparade push-val: ${(pushQuery.data ?? []).filter(c => c.enabled).map(c => c.lift === "squat" ? "knäböj" : c.lift === "bench" ? "bänkpress" : c.lift === "sumo" ? "sumomarklyft" : "konventionellt marklyft").join(", ")}.` : "Push är av. Huvudlyften följer mallens vanliga progression."}</p>
-            <p className="text-xs text-muted-foreground">Push är ett separat coachval, inte samma sak som veckovis viktökning. Valet ersätter huvudlyftets ordination i nästa utkast. Procenttrappa och push kan inte användas på samma lyft.</p>
+            <p className="text-xs text-muted-foreground">Push håller sitt mål-RPE och höjer startvikten efter genomförda set. Kryssa i blockvalet för att använda de sparade lyftinställningarna i stället för mallens progression. Procenttrappa och push kan inte användas på samma lyft.</p>
+            <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="mb-2 text-left font-medium">Huvudlyftens planerade ansträngning</caption><thead><tr><th>Vecka</th><th>Böj</th><th>Bänk</th><th>Mark</th></tr></thead><tbody>{plannedWeeks.map(w => <tr key={w.week_index}><td className="py-1">{w.week_index}{w.kind === "deload" ? " · avlastning" : ""}</td>{(["squat","bench","deadlift"] as const).map(lift => {
+              const row=w.sessions.flatMap(s=>s.exercises).find(e=>e.target_reps>1 && isCompLift(e.exercise,e.variation) && compLiftKey(e.exercise)===lift);
+              return <td key={lift}>{row?.target_pct != null ? `${String(row.target_pct).replace(".",",")} %` : row?.target_rpe != null ? `RPE ${String(row.target_rpe).replace(".",",")}` : "—"}</td>;
+            })}</tr>)}</tbody></table></div>
           </div>}
           {!isPeaking && !isTimeLimited && (
           <div className="rounded-lg border bg-card">
@@ -1001,7 +1009,7 @@ export function GenerateStrengthTemplateDialog({
               <div className="space-y-3 p-3 text-sm">
                 <p className="text-muted-foreground">Styr ett huvudlyft med procent i stället för RPE. Tyngsta dagen: upptrappning 50/60/67,5 % och toppset 70/75/80/85 % vecka för vecka. Övriga dagar 62,5 % 5 × 4. Avlastning 70 % med halva seten.</p>
                 {(["squat", "bench", "deadlift"] as const).map((lift) => {
-                  const pushOn = (pushQuery.data ?? []).some((c) => c.enabled && (c.lift === lift || (lift === "deadlift" && (c.lift === "sumo" || c.lift === "conventional"))));
+                  const pushOn = blockPush.some((c) => c.lift === lift || (lift === "deadlift" && (c.lift === "sumo" || c.lift === "conventional")));
                   const workingWeeks = finalWeeks.filter((w) => w.kind === "working");
                   return (
                     <div key={lift} className="space-y-2 border-t pt-2 first:border-t-0 first:pt-0">

@@ -16,6 +16,10 @@ export const PUSH_LABELS: Record<PushLift, string> = { squat: "Knäböj", bench:
 export const PUSH_STEPS: Record<PushLift, number> = { squat: 1.5, bench: 1.25, conventional: 2, sumo: 2 };
 export type PushType = "rpe" | "percent";
 export interface PushConfig { lift: PushLift; enabled: boolean; plan_e1rm: number; step_pct: number; rounding_kg: number; main_sets: number; main_reps: number; main_rpe: number; paused_reason?: string | null; push_type?: PushType | string | null; main_pct?: number | null; rpe_cap?: number | null }
+/** Saved lift settings never replace ordinary progression without a block choice. */
+export function selectedBlockPush(configs: PushConfig[], usePush = false): PushConfig[] {
+  return usePush ? configs.filter(c => c.enabled) : [];
+}
 export const isPercentPush = (c: Pick<PushConfig, "push_type" | "main_pct">) => c.push_type === "percent" && Number(c.main_pct) > 0;
 /** Fixed-percent push weight: plan-e1RM × percent, rounded to the coach's step. */
 export const pushPctWeightKg = (plan: number, pct: number, rounding: number) => Math.round((plan * pct) / 100 / rounding) * rounding;

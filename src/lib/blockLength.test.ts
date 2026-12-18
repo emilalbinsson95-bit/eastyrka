@@ -34,6 +34,15 @@ describe("block length", () => {
     expect(w[3]!.sessions).toEqual(base[2]!.sessions);
     expect(w.map((x) => x.label)).toEqual(["Accumulation 1", "Accumulation 2", "Accumulation 3", "Accumulation 4"]);
   });
+  it("standard variants reach RPE 8 while the main work reaches 8.5, with deload still light",()=>{
+    const weeks=resizeTemplateWeeks(base,4,true);
+    for(const name of ["Close-grip bench","Deficit deadlift"]){
+      const effort=weeks.slice(0,4).map(w=>w.sessions.flatMap(s=>s.exercises).find(e=>e.exercise===name)!.target_rpe);
+      expect(effort).toEqual([7,7.5,7.5,8]);
+    }
+    const light=weeks[4]!.sessions.flatMap(s=>s.exercises).find(e=>e.exercise==="Close-grip bench")!;
+    expect(light.target_rpe).toBe(6);
+  });
   it("long blocks never restart: effort only rises, accessories included", () => {
     for (const n of [5, 6, 8, 12]) {
       const w = resizeTemplateWeeks(base, n, false);

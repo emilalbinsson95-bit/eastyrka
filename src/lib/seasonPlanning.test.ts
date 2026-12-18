@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { blockEnd, blockWeeks, defaultSeason, generatorSettingsSchema, rescheduleFuture, seasonBlocksSchema, scheduleBlocks, validateSeason } from "./seasonPlanning";
 
 describe("coach season planning", () => {
+  it("defaults to ordinary progression and preserves an explicitly saved push block choice",()=>{
+    expect(generatorSettingsSchema.parse({}).usePush).toBe(false);
+    expect(generatorSettingsSchema.parse({usePush:true}).usePush).toBe(true);
+    expect(generatorSettingsSchema.parse({usePush:false}).usePush).toBe(false);
+  });
   it("accepts 2–6 peak weeks and 2–6 training days and rejects values outside those ranges", () => {
     for (const weeks of [2, 3, 4, 5, 6]) for (const days of [2, 3, 4, 5, 6]) {
       const block = { ...defaultSeason("2026-10-19")[1], startDate: "2026-10-19", peakWeeks: weeks, daysPerWeek: days };

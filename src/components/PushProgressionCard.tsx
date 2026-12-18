@@ -23,7 +23,7 @@ export function PushSettingsButton({athleteId}:{athleteId:string}) {
  return <Dialog open={open} onOpenChange={setOpen}>
   <DialogTrigger asChild><Button type="button" variant="outline"><TrendingUp className="mr-2 h-4 w-4"/>Push-set · coachval</Button></DialogTrigger>
   <DialogContent className="max-h-[85dvh] max-w-3xl overflow-y-auto">
-   <DialogHeader><DialogTitle>Push-set · viktprogression</DialogTitle><DialogDescription>Välj push separat för varje lyft och spara lyftets inställningar. Att öppna rutan aktiverar ingenting.</DialogDescription></DialogHeader>
+   <DialogHeader><DialogTitle>Push-set · viktprogression</DialogTitle><DialogDescription>Välj push separat för varje lyft och spara lyftets inställningar. Kryssa sedan i ”Använd push i detta block” i generatorn. Att öppna rutan aktiverar ingenting.</DialogDescription></DialogHeader>
    {open && <PushProgressionCard athleteId={athleteId}/>}
   </DialogContent>
  </Dialog>;
@@ -47,7 +47,7 @@ export function PushProgressionCard({athleteId}:{athleteId:string}) {
  return <section className="space-y-4 border-b border-border pb-6" aria-label="Viktprogression">
   <h2 className="flex items-center gap-2 text-lg font-semibold"><TrendingUp className="h-5 w-5"/>Viktprogression</h2>
   <div className="space-y-2 rounded-md border border-border bg-muted/30 p-3 text-sm">
-   <p>Push ersätter huvudlyftets vanliga ordination i nya arbetsveckor. Startvikten är samma tills genomförda set ger underlag för nästa steg; det är inte en förplanerad veckovis viktökning.</p>
+   <p>Nya block använder vanlig RPE-stegring som standard. Push ersätter huvudlyftets vanliga ordination endast när du väljer ”Använd push i detta block” i generatorn. Startvikten är samma tills genomförda set ger underlag för nästa steg; det är inte en förplanerad veckovis viktökning.</p>
    <p><strong>RPE-start:</strong> första setet på startvikten. Atleten höjer senare set om de är för lätta, behåller vid mål-RPE och sänker om de är för tunga.</p>
    <p><strong>Fast procent:</strong> samma vikt på alla huvudset. Atleten ska inte höja mellan seten; RPE-taket styr när vikten behöver sänkas.</p>
    <p className="text-muted-foreground">Avstängt lyft följer det vanliga programmet. Sparade program ändras inte av detta coachval. Push ändrar inte EAk-basvärdet och används inte i toppning, avlastning eller intrappning.</p>

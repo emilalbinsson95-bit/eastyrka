@@ -1,11 +1,25 @@
 import { describe, it, expect } from "vitest";
-import { applyPushProgression, decidePush, pushLift, PUSH_STEPS } from "./pushProgression";
+import { applyPushProgression, selectedBlockPush, decidePush, pushLift, PUSH_STEPS } from "./pushProgression";
 import { prescribedWeightKg } from "./intensity";
 import type { TemplateWeek } from "./strengthTemplates";
 
 const sets = Array.from({length:4},()=>({confirmed:true,prescribedReps:5,prescribedKg:145,reps:5,kg:145}));
 const base = {plan:180,start:180,step:1.5,misses:0,sets,expectedSets:4};
 describe("coach-enabled load progression",()=>{
+ it("requires an explicit block choice even when lift push settings are enabled",()=>{
+  const config={lift:"squat" as const,enabled:true,plan_e1rm:220,step_pct:1.5,rounding_kg:2.5,main_sets:4,main_reps:4,main_rpe:7.5};
+  expect(selectedBlockPush([config])).toEqual([]);
+  expect(selectedBlockPush([config],false)).toEqual([]);
+  expect(selectedBlockPush([config],true)).toEqual([config]);
+  expect(selectedBlockPush([{...config,enabled:false}],true)).toEqual([]);
+ });
+ it("calculates Mattis four fixed-rep weeks from the approved competition baselines",()=>{
+  const effort=[7,7.5,8,8.5];
+  const weights=(oneRmKg:number,reps:number)=>effort.map(rpe=>prescribedWeightKg({oneRmKg,reps,rpe,metric:"rpe"}));
+  expect(weights(220,4)).toEqual([177.5,182.5,185,187.5]);
+  expect(weights(132.5,4)).toEqual([107.5,110,110,112.5]);
+  expect(weights(230,3)).toEqual([192.5,195,197.5,202.5]);
+ });
  it("leaves the ordinary program unchanged when push is disabled",()=>{
   const weeks: TemplateWeek[] = [{week_index:1,label:"Work",kind:"working",sessions:[{day_of_week:1,title:"Main",exercises:[{exercise:"Squat",target_sets:3,target_reps:5,target_rpe:7,target_weight_kg:140,intensity_metric:"rpe"},{exercise:"Bench Press",target_sets:4,target_reps:6,target_rpe:8,intensity_metric:"rpe"},{exercise:"Deadlift",target_sets:3,target_reps:4,target_pct:75,target_weight_kg:150,intensity_metric:"rpe"}]}]}];
   const before=structuredClone(weeks);

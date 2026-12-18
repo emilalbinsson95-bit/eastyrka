@@ -7,6 +7,7 @@ import { peakPeriodDays } from "@/lib/peakingDates";
 import { templateShape } from "@/lib/blockLength";
 
 export const generatorSettingsSchema = z.object({
+  usePush: z.boolean().default(false),
   extraSets: z.object({ squat:z.boolean(), bench:z.boolean(), deadlift:z.boolean() }).default({squat:false,bench:false,deadlift:false}),
   roundingKg: z.union([z.literal(2.5),z.literal(1.25),z.literal(1)]).default(2.5),
   tuning: z.object({ volume: z.number().min(.7).max(1.3), intensity: z.number().min(-1.5).max(1.5), accessory: z.number().min(.5).max(1.5), mainLifts: z.number().min(.7).max(1.3) }).default(DEFAULT_TUNING),

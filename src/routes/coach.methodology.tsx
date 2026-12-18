@@ -250,9 +250,51 @@ EAk % = (mätsetets E1RM ÷ baseline 1RM) × 100`}
         <p>Ett värde under baseline betyder inte att atleten har tränat för lite.</p>
         <p><b>Dag och trend skiljs åt:</b> det enskilda passet styr dagens justering. Ett glidande medel över 3 pass styr coachbeslut, eftersom ett RPE-fel på ±0,5–1 motsvarar 2–4 % i E1RM.</p>
         <p><b>Volymkvalitet:</b> set efter mätsetet (bara RPE ≥ 7) jämförs mot mätsetets E1RM. Under 4 % tapp = bra, 4–under 5 % = godtagbart, minst 5 % = trötthetsgräns. Detta är ett annat mått än EAk mot baslinjen.</p>
-        <p className="mt-2"><b>Coachstyrd baslinje:</b> både höjningar och sänkningar kräver coachens beslut. Appen kan föreslå en ändring men skriver aldrig om baslinjen automatiskt. Atletkort och coachlista visar samma rullande snitt av tre mätpass per lyft.</p>
-        <p><b>Belastning:</b> för lyftare utan konditionspass de senaste 60 dagarna räknas varje set som tid under belastning × intensitet i kvadrat. Intensiteten är setets andel av max enligt reps och RPE, så tonnaget räknas i förhållande till atletens egen styrka. 1 poäng motsvarar ett böjset på 5 reps på RPE 8; bänk väger 0,75 och assistans 0,5. Tiden uppskattas till 3–5 sekunder per rep beroende på RPE. Senaste sju dagarna jämförs med de fyra veckorna innan. Vikterna och tidsuppskattningen är mina egna val, inte forskningsvärden. Den som också kör kondition får CTL/ATL/TSB från sRPE × minuter. Båda är belastningsmodeller, inte besked om styrkeform. I coachvyn ställs belastningen de senaste två veckorna mot beräknat max i tävlingslyften: högre belastning och minst 2 % lägre styrka visas som "kan vara för hårt", lägre styrka utan högre belastning pekar mot sömn, stress eller mat. Dagsformen avgör aldrig utslaget ensam. En avlastningsvecka föreslås först när högre belastning kombineras med ett upprepat styrketapp, tapp i flera lyft eller sämre dagsform. Vid bara ett tunt styrkeutslag föreslås i stället ett lättare pass och ny mätning. Råden syns för coachen i statistiken och på översikten; inget i programmet ändras automatiskt. EAk och generatorns styrkestatus förblir rena styrkemått.</p>
+        <p className="mt-2"><b>Baslinjen:</b> ett godkänt tävlingslyft är ett faktiskt 1RM. När ett tävlingsresultat sparas blir bästa godkända försök nytt basvärde för lyftet, även när det är lägre än det gamla, och beräkningsmaxet för push följer med. Sumo och konventionell mark hålls isär, och en äldre tävling skriver inte över en nyare. Max som bara är uppskattade från RPE och fler reps är något annat: där kan appen föreslå en ändring, men både höjning och sänkning kräver coachens beslut. Sparade program räknas aldrig om. Atletkort och coachlista visar samma rullande snitt av tre mätpass per lyft.</p>
         <p>Trösklarna (92/97/103 %, 12 av 16, +5 %) är mina egna designval, inte värden från forskningen.</p>
+      </Section>
+
+      <Section title="Belastning för lyftare">
+        <p>För den som bara lyfter säger minuter × pass-RPE för lite om veckan. Belastningen räknas därför set för set ur det som redan loggas: vikt, reps och RPE. Det gäller lyftare utan genomfört konditionspass de senaste 60 dagarna. Den som också kör kondition får CTL/ATL/TSB från sRPE × minuter, se fliken Coachning.</p>
+        <Formula>
+{`setpoäng   = tid under belastning × intensitet² × lyftvikt
+tid        = reps × 3–5 s   (3 s upp till RPE 6, +0,5 s per RPE-steg)
+intensitet = andel av 1RM enligt RTS-tabellen (reps, RPE)
+lyftvikt   = böj 1 · mark 1 · bänk 0,75 · assistans 0,5
+
+1 poäng = ett böjset på 5 reps @ RPE 8`}
+        </Formula>
+        <p>Intensiteten är setets andel av atletens eget max, så en lyftare på 100 kg och en på 250 kg hamnar på samma skala. Set utan skattad RPE (fasta procentrader) räknas som RPE 7. Håll och bärövningar räknas på sina sekunder med fast intensitet 60 %. Kortet visar poäng, tonnage, snittintensitet i tävlingslyften och tid under belastning, uppdelat per lyft och vecka.</p>
+        <p><b>Jämförelsen:</b> de senaste sju dagarna ställs mot en snittvecka ur de 28 dagarna före. De sju senaste ingår inte i referensen, så en hård vecka göms inte i sitt eget snitt.</p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li><b>under 0,7</b> lägre än vanligt. Väntat vid avlastning, toppning eller missade pass.</li>
+          <li><b>0,7–1,2</b> som vanligt</li>
+          <li><b>1,2–1,5</b> högre än vanligt</li>
+          <li><b>över 1,5</b> mycket högre än vanligt</li>
+        </ul>
+        <p>Under 5 poäng per vanlig vecka finns för lite att jämföra med, och då visas ingen kvot.</p>
+        <p><b>Svar på belastningen (bara coach):</b> här ställs de senaste 14 dagarna mot de 28 dagarna före, både i belastning och i uppmätt e1RM per tävlingslyft. Ett lyft räknas med när det har minst ett mätpass i den senaste perioden och två i den tidigare. Ändringar under 2 % räknas inte, eftersom ett halvt RPE-steg fel förklarar så mycket.</p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li><b>Kan vara för hårt:</b> belastningen ligger mer än 20 % över det vanliga och minst ett lyft har tappat 2 % utan att något annat har gått upp.</li>
+          <li><b>Tapp utan högre belastning:</b> styrkan är ned men träningen är inte tyngre än vanligt. Fråga om sömn, stress och mat innan programmet ändras.</li>
+          <li><b>Tål belastningen:</b> högre belastning och inget lyft ned.</li>
+          <li><b>Svarar bra:</b> minst ett lyft upp och inget ned.</li>
+        </ul>
+        <p>Dagsformen är bara stöd och avgör aldrig utslaget ensam, eftersom många svarar likadant varje dag. Den räknas som sämre när snittet de senaste sju dagarna ligger minst en poäng under atletens eget normala.</p>
+        <p><b>När avlastning föreslås:</b> hög belastning ensam räcker inte. En lättare vecka föreslås först när "kan vara för hårt" kombineras med ett tapp som syns i minst två mätpass, tapp i flera lyft eller sämre dagsform. Är underlaget tunnare föreslås ett lättare pass och ny mätning. Vid tapp utan högre belastning är rådet att se över återhämtningen först. Råden syns i atletens statistik och på coachöversikten. Inget i programmet ändras av dem, och EAk förblir ett rent styrkemått.</p>
+        <p>Lyftvikterna, tidsuppskattningen och gränserna 0,7/1,2/1,5, 20 % och 2 % är mina egna val, inte forskningsvärden. Modellen beskriver hur mycket arbete som gjorts, inte hur stark atleten är.</p>
+      </Section>
+
+      <Section title="Progression i ett block">
+        <p><b>Vanlig RPE-stegring är standard.</b> Huvudlyften börjar hanterbart och blir tyngre varje arbetsvecka, upp till RPE 8,5 i den sista. Fyra veckor ger 7 → 7,5 → 8 → 8,5. Varianterna går upp till RPE 8. Alla pass ska inte vara lika hårda.</p>
+        <p><b>Blockets längd:</b> mallen sträcks över alla arbetsveckor du väljer. Set, reps och RPE stiger jämnt från första till sista veckan, och den sista är tyngst. Ett block på fem eller sex veckor börjar alltså inte om med en lätt vecka i mitten. Vågladdning fördelas på samma sätt, från 5 reps @ RPE 7 till 3 reps @ RPE 8,5 (mark 4 → 2 reps).</p>
+        <p><b>Vikterna:</b> föreslagna kilon stiger dessutom 1,5 % per arbetsvecka efter den första hela veckan. Det gäller inte intrappning, avlastning, toppning, procentrader, push-rader, teknikset eller byggövningar. Assistans får inga automatiska viktförslag.</p>
+        <p><b>Avlastning:</b> nya block får ingen avlastningsvecka automatiskt. Du kan lägga till en sist i blocket när du skapar det, och appen säger till när datan talar för en (se Belastning för lyftare).</p>
+        <p><b>Kontroll före publicering:</b> rutan "Så gick förra veckan" visar planerad och loggad RPE per tävlingslyft. Missade reps eller minst 1 RPE över målet räknas som för tungt, 0,5 över som lite tungt, om inte atleten lyfte mer än planerat. Du väljer själv om veckans vikter ska behållas eller sänkas 2,5, 5 eller 7,5 %. Ingenting sänks automatiskt, och procent-, push- och byggrader rörs inte.</p>
+        <p><b>Push är ett eget val.</b> Push håller mål-RPE fast och höjer i stället startvikten när alla huvudset klaras: böj 1,5 %, bänk 1,25 % och mark 2 % per steg, högst 6 % över blockets startvärde. Två missade pass i rad backar beräkningsmaxet 5 %. Vid EAk under 92 % eller en sänkning inom passet står vikten kvar. Det används bara när lyftet är valt i "Push-set · coachval" och du kryssar i "Använd push i detta block". Sparade push-val slår aldrig på sig själva, och pass utan push ser ut som vanligt för atleten.</p>
+        <p><b>Rimlighetstak:</b> sist i generatorn begränsas tävlingslyften till 10, 9 eller 8 arbetsset per pass (upp till 3, 4 respektive fler reps), ett pass till 30 set och varje huvudlyft till 6–24 hårda set per vecka. Assistans kapas först. Avlastning och toppning lämnas orörda, och korta helkroppspass behåller sin egen setbudget.</p>
+        <p><b>Ordning i passet:</b> böj före mark före bänk, tyngst först. En procenttrappa går från lättast till toppsetet, och tävlingsmark ligger före böjvarianter.</p>
+        <p>Stegringen, 1,5 % och taken är mina egna val för att programmen ska gå att genomföra. De är inte hämtade ur en enskild studie.</p>
       </Section>
 
       <Section title="Volym — trötthetsstyrd och blockvis">
@@ -320,6 +362,18 @@ Kontroll: 150 × 1 @ RPE 10 = 150 kg → 100 % (Vid baslinjen)`}
         <p>Ett topp-set i huvudförskrivningen, följt av backoff-set på högst 5 reps, högst
           70 % av övningens uppskattade 1RM och högst 90 % av toppvikten, med RPE-tak.
           Vila: 2 minuter för assistans, 3–5 minuter för huvudlyft. Extra backoff-set får läggas till enligt trötthetsregeln, inom vikt- och RPE-taken. Vikt- och RPE-gränserna begränsar ansträngningen i backoff-seten.</p>
+
+        <p className="mt-3"><b>Calgary: toppset + 5 % lastdrop</b></p>
+        <p>Ett toppset på mallens reps och RPE. Resten av seten körs på samma reps med 5 % lägre
+          vikt än det toppset atleten faktiskt lyfte, inte det planerade. Mallens antal set behålls.
+          Passar när du vill ha ett tungt set först och sedan volym som följer dagsformen.</p>
+
+        <p className="mt-3"><b>Calgary: bakset på dagens E1RM</b></p>
+        <p>Toppset på 3, 2, 1 och 1 reps över fyra arbetsveckor, på mallens RPE. Bakseten räknas
+          från dagens E1RM ur det loggade toppsetet: 65, 68, 72 och 76 % med 5, 5, 4 och 3 reps.
+          Baslinjen flyttas inte av det. Båda Calgary-uppläggen finns bara för huvudlyften, är
+          avstängda som standard och är min tolkning av idéer ur Calgary Barbells 16-veckorsprogram,
+          inte programmet självt.</p>
 
         <p className="mt-3"><b>Dubbel progression</b></p>
         <p>Reps rör sig inom ett intervall, till exempel 3–7 reps, på samma vikt i alla set.
@@ -802,6 +856,8 @@ Kontroll: 150 × 1 @ RPE 10 = 150 kg → 100 % (Vid baslinjen)`}
       </Section>
 
       <Section title="Träningslast: Foster sRPE">
+        <p>Det här och de två följande avsnitten gäller atleter som kör kondition. Rena lyftare
+          får i stället belastning räknad set för set, se Belastning för lyftare under Styrka.</p>
         <p>Fosters metod: <code>last = minuter × pass-RPE</code>. Atleten skattar hela
           passets ansträngning cirka 30 minuter efter avslut, inte bara det hårdaste setet.</p>
         <p>När faktiska segmentvärden finns använder appen en tidsviktad segmentsumma.

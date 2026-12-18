@@ -16,6 +16,7 @@ Prioriterat efter nytta: först det som visar varför lyft står still, sedan de
 - [ ] Coachbeslut i dokumentet (setdos, mätsingel, max reps i böj/mark m.m.) — dokumentets förslag gäller tills Emil säger annat.
 
 ## Aktuellt
+- [x] Coachguide i Methodology → Coachning: sammanfattning, två mobilvänliga flödesscheman, fördjupningar och publiceringschecklista. Kontrollerad som coach i Chromium på dator samt 360/390/768 px; ingen träningslogik eller atletdata ändrad.
 - [x] Mattis januariutkast: huvudlyft RPE 7→7,5→8→8,5 och varianter upp till 8, utan push på dessa sparade rader; befintliga vikter omräknade, set/reps bevarade. Alla fyra veckor kontrollerade i coachvyn; opublicerat, basvärden/push-inställningar/loggar orörda.
 - [x] Nya block: vanlig RPE-stegring som standard, separat sparat blockval för push; Standard powerlifting-varianter upp till RPE 8. Faktisk RPE per vecka synlig i generatorn. Blockval av/på provat på Mattis utan sparande, 612 tester gröna; andra sparade program orörda.
 - [x] Coachknapp ”Push-set · coachval” i Baselines och generatorn med förklaring och sparade val per lyft. Vanlig RPE och procentpass utan push har oförändrade instruktioner och inga push-avslut. Coachflödet provat på Mattis utan sparande, atletvyn med simulerade pass på dator/telefon; 608 tester gröna.

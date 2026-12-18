@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CoachPlanningGuide } from "@/components/CoachPlanningGuide";
 
 export const Route = createFileRoute("/coach/methodology")({
   head: () => ({
@@ -547,6 +548,7 @@ Kontroll: 150 × 1 @ RPE 10 = 150 kg → 100 % (Vid baslinjen)`}
       </Section>
         </TabsContent>
         <TabsContent value="coaching" className="space-y-6">
+      <CoachPlanningGuide />
       <Section title="Atleten ska förstå sin träning">
         <p>Jag vill att atleten ska förstå varför vi tränar som vi gör och kunna ta
           egna beslut under ett pass. Vad gör man när uppvärmningen känns tung?

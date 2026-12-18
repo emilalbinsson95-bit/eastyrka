@@ -6,6 +6,24 @@ import type { TemplateWeek } from "./strengthTemplates";
 const sets = Array.from({length:4},()=>({confirmed:true,prescribedReps:5,prescribedKg:145,reps:5,kg:145}));
 const base = {plan:180,start:180,step:1.5,misses:0,sets,expectedSets:4};
 describe("coach-enabled load progression",()=>{
+ it("leaves the ordinary program unchanged when push is disabled",()=>{
+  const weeks: TemplateWeek[] = [{week_index:1,label:"Work",kind:"working",sessions:[{day_of_week:1,title:"Main",exercises:[{exercise:"Squat",target_sets:3,target_reps:5,target_rpe:7,target_weight_kg:140,intensity_metric:"rpe"},{exercise:"Bench Press",target_sets:4,target_reps:6,target_rpe:8,intensity_metric:"rpe"},{exercise:"Deadlift",target_sets:3,target_reps:4,target_pct:75,target_weight_kg:150,intensity_metric:"rpe"}]}]}];
+  const before=structuredClone(weeks);
+  const disabled={lift:"squat" as const,enabled:false,plan_e1rm:180,step_pct:1.5,rounding_kg:2.5,main_sets:4,main_reps:4,main_rpe:7.5};
+  expect(applyPushProgression(weeks,[])).toEqual(before);
+  expect(applyPushProgression(weeks,[disabled])).toEqual(before);
+  expect(weeks).toEqual(before);
+ });
+ it("only applies push to the coach-selected lift and leaves the other prescriptions intact",()=>{
+  const bench={exercise:"Bench Press",target_sets:4,target_reps:6,target_rpe:8,intensity_metric:"rpe" as const};
+  const percent={exercise:"Conventional Deadlift",target_sets:3,target_reps:4,target_pct:75,target_weight_kg:150,intensity_metric:"rpe" as const};
+  const weeks: TemplateWeek[] = [{week_index:1,label:"Work",kind:"working",sessions:[{day_of_week:1,title:"Main",exercises:[{exercise:"Squat",target_sets:4,target_reps:5,target_rpe:7,intensity_metric:"rpe"},bench,percent]}]}];
+  const result=applyPushProgression(weeks,[{lift:"squat",enabled:true,plan_e1rm:180,step_pct:1.5,rounding_kg:2.5,main_sets:4,main_reps:4,main_rpe:7.5}]);
+  const rows=result[0]!.sessions[0]!.exercises;
+  expect(rows[0]).toMatchObject({push_main:true,target_reps:4,target_rpe:7.5});
+  expect(rows[1]).toEqual(bench);
+  expect(rows[2]).toEqual(percent);
+ });
  it("allows later increases after the prescribed first set when actual RPE stays at target",()=>expect(decidePush({...base,firstSetMode:true,targetRpe:7.5,sets:sets.map((s,i)=>({...s,kg:i===0?145:147.5,rpe:7.5}))}).decision).toBe("push"));
  it("holds a later weight reduction without adding a miss",()=>expect(decidePush({...base,firstSetMode:true,targetRpe:7.5,sets:sets.map((s,i)=>({...s,kg:i===0?145:140,rpe:7.5}))})).toMatchObject({decision:"hold",misses:0}));
  it("holds actual RPE above 7.5",()=>expect(decidePush({...base,firstSetMode:true,targetRpe:7.5,sets:sets.map(s=>({...s,rpe:8}))}).decision).toBe("hold"));

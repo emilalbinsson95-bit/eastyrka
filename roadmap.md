@@ -16,6 +16,7 @@ Prioriterat efter nytta: först det som visar varför lyft står still, sedan de
 - [ ] Coachbeslut i dokumentet (setdos, mätsingel, max reps i böj/mark m.m.) — dokumentets förslag gäller tills Emil säger annat.
 
 ## Aktuellt
+- [x] Coachknapp ”Push-set · coachval” i Baselines och generatorn med förklaring och sparade val per lyft. Vanlig RPE och procentpass utan push har oförändrade instruktioner och inga push-avslut. Coachflödet provat på Mattis utan sparande, atletvyn med simulerade pass på dator/telefon; 608 tester gröna.
 - [x] Senaste godkända tävlingsmax ersätter basvärden/push även nedåt, separat stans och historik. Mattis 220/132,5/230 verifierat; 606 tester och sex SQL-fall godkända. Uppskattade RPE-max kräver coachbeslut; sparade program orörda. Äldre tävling/omsparning skyddade i kod men inte provsparade på riktiga atleter.
 - [x] Generatorgenomgång: 5 250 program jämförda. Helkroppsmallen höll inte 12 set (slutvaktens golv) – rättat. Block längre än tre veckor stiger nu över alla arbetsveckor utan omstart, tyngst sist. 1,5 %/vecka ligger kvar (Emil); kontrollen före publicering visar förra veckans utfall per lyft och låter coachen sänka veckans vikter 2,5–7,5 %. Öppet: ojämna pass i Standard 3 dagar.
 - [x] Skärmgenomgång: 76 sidkontroller på 360/390/768/1280 px och sex dialogprov inklusive liggande telefon. Programkort, menyer och dialoger rättade; inga träningsdata ändrade. Kontroll i Chromium, inte fysisk iPhone/Safari/Firefox.

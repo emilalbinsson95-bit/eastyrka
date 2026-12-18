@@ -14,6 +14,7 @@ import { applyBuilders, type BuilderChoices, type BuilderLift } from "@/lib/buil
 import { applyWeeklyLoadPush, fillSuggestedLoads, finishLightWeeks } from "@/lib/blockFinish";
 import { orderWeeks } from "@/lib/exerciseOrder";
 import { BuilderExercisesPanel } from "@/components/BuilderExercisesPanel";
+import { PushSettingsButton } from "@/components/PushProgressionCard";
 import { volumeFactorForCategory } from "@/lib/strengthVolumeProfile";
 import { applySessionSetBudget } from "@/lib/sessionSetBudget";
 import { Button } from "@/components/ui/button";
@@ -865,6 +866,11 @@ export function GenerateStrengthTemplateDialog({
             {heavySingles.enabled && <><div><Label htmlFor="heavy-single-rpe">Singelns RPE</Label><Input id="heavy-single-rpe" type="number" min={8} max={9.5} step={.5} value={heavySingles.rpe} onChange={(e) => setHeavySingles((s) => ({ ...s, rpe: Math.max(8, Math.min(9.5, Number(e.target.value) || 8)) }))} /></div><div className="flex flex-wrap gap-4">{[1,2,3].map((n) => <label key={n} className="flex items-center gap-2"><Checkbox checked={heavySingles.weeks.includes(n)} onCheckedChange={(v) => setHeavySingles((s) => ({ ...s, weeks: v === true ? [...s.weeks, n] : s.weeks.filter((w) => w !== n) }))} />Vecka {n}</label>)}</div></>}
           </fieldset>}
           {/* ---- overload pushing ---- */}
+          {!isPeaking && !isFixed && !isTimeLimited && !template?.skipVolumeFloors && <div className="space-y-2 rounded-lg border border-border p-3" data-testid="generator-push-choice">
+            <PushSettingsButton athleteId={athleteId} />
+            <p className="text-sm">{pushQuery.isLoading ? "Laddar sparade push-val…" : pushQuery.isError ? "Push-valen kunde inte laddas." : (pushQuery.data ?? []).some(c => c.enabled) ? `Sparade push-val: ${(pushQuery.data ?? []).filter(c => c.enabled).map(c => c.lift === "squat" ? "knäböj" : c.lift === "bench" ? "bänkpress" : c.lift === "sumo" ? "sumomarklyft" : "konventionellt marklyft").join(", ")}.` : "Push är av. Huvudlyften följer mallens vanliga progression."}</p>
+            <p className="text-xs text-muted-foreground">Push är ett separat coachval, inte samma sak som veckovis viktökning. Valet ersätter huvudlyftets ordination i nästa utkast. Procenttrappa och push kan inte användas på samma lyft.</p>
+          </div>}
           {!isPeaking && !isTimeLimited && (
           <div className="rounded-lg border bg-card">
             <div className="flex items-center justify-between border-b px-3 py-2">

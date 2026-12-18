@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { savePushSettings, undoPushDecision, finishPushExposure } from "@/lib/pushProgression.functions";
 import { PUSH_LIFTS, PUSH_LABELS, PUSH_STEPS, pushPctWeightKg, type PushLift } from "@/lib/pushProgression";
 import { lookupBaseline } from "@/lib/eakoefficient";
@@ -17,6 +18,16 @@ import type { Database } from "@/integrations/supabase/types";
 
 type State = Database["public"]["Tables"]["push_state"]["Row"];
 const reasons:Record<string,string>={all_main_sets_completed:"Alla huvudset klarade",second_miss:"Andra missen – beräkningsmax sänkt 5 %",missed_reps:"Färre reps än ordinerat",incomplete_or_changed_load:"Obekräftade set eller ändrad startvikt",first_set_or_rpe_missing:"Startvikt eller faktisk RPE saknas",load_reduced_or_rpe_high:"Vikten sänktes eller faktisk RPE översteg målet",protocol_reduction:"Setprotokollet sänkte vikten",fatigue_stop:"Passet avbröts vid trötthet",block_cap:"Blockets 6 %-tak",eak_below_92:"EAk under 92",eak_bad:"Paus – EAk-granskning",peaking:"Paus – toppning",plan_changed:"Beräkningsmax har ändrats",cooldown:"Fem dagar mellan beslut",light_phase:"Avlastning eller återgång",disabled_or_not_main:"Viktprogression av eller inget huvudpass",rpe_cap:"Set över RPE-taket"};
+export function PushSettingsButton({athleteId}:{athleteId:string}) {
+ const [open,setOpen]=useState(false);
+ return <Dialog open={open} onOpenChange={setOpen}>
+  <DialogTrigger asChild><Button type="button" variant="outline"><TrendingUp className="mr-2 h-4 w-4"/>Push-set · coachval</Button></DialogTrigger>
+  <DialogContent className="max-h-[85dvh] max-w-3xl overflow-y-auto">
+   <DialogHeader><DialogTitle>Push-set · viktprogression</DialogTitle><DialogDescription>Välj push separat för varje lyft och spara lyftets inställningar. Att öppna rutan aktiverar ingenting.</DialogDescription></DialogHeader>
+   {open && <PushProgressionCard athleteId={athleteId}/>}
+  </DialogContent>
+ </Dialog>;
+}
 export function PushProgressionCard({athleteId}:{athleteId:string}) {
  const qc=useQueryClient();const undo=useServerFn(undoPushDecision);
  const query=useQuery({queryKey:["push-state",athleteId],queryFn:async()=>{
@@ -35,6 +46,12 @@ export function PushProgressionCard({athleteId}:{athleteId:string}) {
  },enabled:query.isSuccess});
  return <section className="space-y-4 border-b border-border pb-6" aria-label="Viktprogression">
   <h2 className="flex items-center gap-2 text-lg font-semibold"><TrendingUp className="h-5 w-5"/>Viktprogression</h2>
+  <div className="space-y-2 rounded-md border border-border bg-muted/30 p-3 text-sm">
+   <p>Push ersätter huvudlyftets vanliga ordination i nya arbetsveckor. Startvikten är samma tills genomförda set ger underlag för nästa steg; det är inte en förplanerad veckovis viktökning.</p>
+   <p><strong>RPE-start:</strong> första setet på startvikten. Atleten höjer senare set om de är för lätta, behåller vid mål-RPE och sänker om de är för tunga.</p>
+   <p><strong>Fast procent:</strong> samma vikt på alla huvudset. Atleten ska inte höja mellan seten; RPE-taket styr när vikten behöver sänkas.</p>
+   <p className="text-muted-foreground">Avstängt lyft följer det vanliga programmet. Sparade program ändras inte av detta coachval. Push ändrar inte EAk-basvärdet och används inte i toppning, avlastning eller intrappning.</p>
+  </div>
   {query.isLoading&&<p className="text-sm text-muted-foreground">Laddar…</p>}
   {query.isError&&<p role="alert" className="text-sm text-destructive">Kunde inte läsa viktprogressionen.</p>}
   {query.data&&PUSH_LIFTS.map(lift=>{const row=query.data.states.find(s=>s.lift===lift);const name=lift==="squat"?"Back squat":lift==="bench"?"Bench press":lift==="sumo"?"Sumo deadlift":"Conventional deadlift";return <PushSettings key={`${lift}-${row?.version??"new"}`} athleteId={athleteId} lift={lift} row={row} baseline={lookupBaseline(query.data.baselines,name)??0}/>;})}
@@ -47,8 +64,9 @@ function PushSettings({athleteId,lift,row,baseline}:{athleteId:string;lift:PushL
  const [enabled,setEnabled]=useState(row?.enabled??false);const [plan,setPlan]=useState(String(row?.plan_e1rm??(baseline||"")));const [step,setStep]=useState(String(row?.step_pct??PUSH_STEPS[lift]));const [sets,setSets]=useState(String(row?.main_sets??4));const [reps,setReps]=useState(String(row?.main_reps??5));const [rpe,setRpe]=useState(String(row?.main_rpe??7.5));const [micro,setMicro]=useState(row?.rounding_kg===1.25);
  const [pushType,setPushType]=useState<"rpe"|"percent">(row?.push_type==="percent"?"percent":"rpe");const [pct,setPct]=useState(String(row?.main_pct??80));const [cap,setCap]=useState(String(row?.rpe_cap??9));
  const pctKg=Number(plan)>0&&Number(pct)>0?pushPctWeightKg(Number(plan),Number(pct),micro?1.25:2.5):null;
- const mutation=useMutation({mutationFn:(resume:boolean)=>save({data:{athleteId,lift,enabled,plan:Number(plan),step:Number(step),sets:Number(sets),reps:Number(reps),rpe:Number(rpe),rounding:micro?1.25:2.5,resume,pushType,pct:pushType==="percent"?Number(pct):null,rpeCap:Number(cap)||9}}),onSuccess:()=>{qc.invalidateQueries({queryKey:["push-state",athleteId]});toast.success("Coachval sparat för nästa genererade block");},onError:(e:Error)=>toast.error(e.message)});
+ const mutation=useMutation({mutationFn:(resume:boolean)=>save({data:{athleteId,lift,enabled,plan:Number(plan),step:Number(step),sets:Number(sets),reps:Number(reps),rpe:Number(rpe),rounding:micro?1.25:2.5,resume,pushType,pct:pushType==="percent"?Number(pct):null,rpeCap:Number(cap)||9}}),onSuccess:()=>{qc.invalidateQueries({queryKey:["push-state",athleteId]});qc.invalidateQueries({queryKey:["push-state-generator",athleteId]});toast.success("Coachval sparat för nästa genererade block");},onError:(e:Error)=>toast.error(e.message)});
  return <div className="space-y-3 border-t border-border pt-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-medium">{PUSH_LABELS[lift]}</h3><Switch checked={enabled} onCheckedChange={setEnabled} aria-label={`Push ${PUSH_LABELS[lift]}`} disabled={mutation.isPending}/></div>
+ <p className="text-xs text-muted-foreground">{enabled ? "Push valt – spara för att använda valet i nästa generering." : "Push av – lyftet följer det vanliga programmet."}</p>
  <div className="flex flex-wrap items-center gap-3 text-sm"><Label htmlFor={`push-type-${lift}`}>Push-typ</Label><select id={`push-type-${lift}`} className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={pushType} onChange={e=>setPushType(e.target.value as "rpe"|"percent")}><option value="rpe">RPE-start (fast första set)</option><option value="percent">Fast procent (alla huvudset samma vikt)</option></select></div>
  {pushType==="percent"&&<div className="grid grid-cols-2 gap-3 sm:grid-cols-5"><div className="space-y-1"><Label htmlFor={`push-${lift}-pct`}>Procent av beräkningsmax</Label><Input id={`push-${lift}-pct`} type="number" step={0.5} min={50} max={95} value={pct} onChange={e=>setPct(e.target.value)}/></div><div className="space-y-1"><Label htmlFor={`push-${lift}-cap`}>RPE-tak</Label><Input id={`push-${lift}-cap`} type="number" step={0.5} min={6} max={10} value={cap} onChange={e=>setCap(e.target.value)}/></div><p className="col-span-2 self-end text-sm sm:col-span-3">{sets} × {reps} @ {String(pct).replace(".",",")} % = <span className="font-semibold">{pctKg!=null?`${String(pctKg).replace(".",",")} kg`:"—"}</span> på alla huvudset. Set över RPE-taket eller missade reps räknas som miss.</p></div>}
  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">{([["Beräkningsmax (kg)",plan,setPlan],["Steg (%)",step,setStep],["Huvudset",sets,setSets],["Reps",reps,setReps],...(pushType==="rpe"?[["Mål-RPE",rpe,setRpe]]:[])] as Array<[string,string,(v:string)=>void]>).map(([label,value,setter])=><div key={String(label)} className="space-y-1"><Label title={label==="Beräkningsmax (kg)"?"Underlag för startvikter. Följer baslinjen när du ändrar den; push höjer bara beräkningsmax, aldrig EAk-baslinjen.":undefined} htmlFor={`push-${lift}-${label}`}>{String(label)}</Label><Input id={`push-${lift}-${label}`} type="number" step={label==="Mål-RPE"?0.5:label==="Steg (%)"?0.25:1} value={String(value)} onChange={e=>(setter as (v:string)=>void)(e.target.value)}/></div>)}</div>

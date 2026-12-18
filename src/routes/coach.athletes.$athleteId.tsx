@@ -1,6 +1,6 @@
 import { loggedRpeText } from "@/lib/percentRows";
 import { WarmupLoadsCard } from "@/components/WarmupLoadsCard";
-import { PushProgressionCard } from "@/components/PushProgressionCard";
+import { PushSettingsButton } from "@/components/PushProgressionCard";
 import { BaselineMaxProposals } from "@/components/BaselineMaxProposals";
 import { EakStrategyCard } from "@/components/EakStrategyCard";
 import { fetchPlannedLightDates } from "@/lib/plannedLightDays";
@@ -205,7 +205,7 @@ function AthleteDetailPage() {
         </TabsContent>
 
         <TabsContent value="baselines">
-          <div className="mb-6"><PushProgressionCard athleteId={athleteId} /></div>
+          <div className="mb-6 space-y-2"><PushSettingsButton athleteId={athleteId} /><p className="text-sm text-muted-foreground">Valfri viktprogression per lyft. Öppna för att se inställningar och hur push skiljer sig från vanlig programmering.</p></div>
           <div className="mb-4"><StrengthVolumeProfileCard athleteId={athleteId} /></div>
           <div className="mb-4"><WarmupLoadsCard athleteId={athleteId} /></div>
           <div className="mb-4"><EakStrategyCard athleteId={athleteId} /></div>

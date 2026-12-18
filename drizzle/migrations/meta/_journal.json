@@ -414,6 +414,20 @@
       "when": 1795955604441,
       "tag": "0058_shift_mesocycle_first_week",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797577997520,
+      "tag": "0059_competition_results_set_baselines",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797578033117,
+      "tag": "0060_competition_result_resave_guard",
+      "breakpoints": true
     }
   ]
 }

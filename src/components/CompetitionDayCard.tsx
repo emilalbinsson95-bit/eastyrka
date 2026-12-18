@@ -53,6 +53,9 @@ export function CompetitionDayCard({ mesocycleId, embedded = false }: { mesocycl
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["competition-day"] });
       qc.invalidateQueries({ queryKey: ["peaking-followup"] });
+      for (const key of ["athlete-baselines", "athlete-baselines-list", "baseline-history", "baseline-max-proposals", "push-state", "push-state-generator", "analytics-baselines", "analytics-baseline-history", "individualisation-history", "stats-baselines"]) {
+        qc.invalidateQueries({ queryKey: [key, row?.athlete_id] });
+      }
       toast.success("Tävlingsförsöken är sparade.");
     },
     onError: (e: Error) => toast.error(e.message || "Kunde inte spara försöken."),
@@ -139,6 +142,7 @@ export function CompetitionDayCard({ mesocycleId, embedded = false }: { mesocycl
           ? <Button onClick={() => save.mutate()} disabled={save.isPending}>Spara försök</Button>
           : <p className="text-xs text-muted-foreground">Försöken fylls i på tävlingsdagen.</p>}
       </div>
+      <p className="text-xs text-muted-foreground" data-testid="competition-baseline-rule">När du sparar blir bästa godkända försök per lyft i den senaste tävlingen nytt basvärde, även om vikten är lägre. Beräkningsmax för push följer med. Sumo och konventionell mark hålls isär. Sparade program ändras inte. Uppskattade max från RPE och fler reps kräver fortfarande coachens beslut.</p>
     </div>
   );
 

@@ -83,7 +83,7 @@ export function attemptOrderWarning(kgs: Array<number | null | undefined>): stri
 
 export function meetResult(attempts: PeakAttempts) {
   const best = Object.fromEntries(MEET_LIFTS.map((lift) => {
-    const good = (attempts[lift] ?? []).filter((a) => a.success === true && a.kg != null).map((a) => a.kg as number);
+    const good = (attempts[lift] ?? []).slice(0, 3).filter((a) => a.success === true && a.kg != null && Number.isFinite(a.kg) && a.kg > 0 && a.kg <= 600).map((a) => a.kg as number);
     return [lift, good.length ? Math.max(...good) : null];
   })) as Record<CompLift, number | null>;
   const total = MEET_LIFTS.every((lift) => best[lift] != null) ? MEET_LIFTS.reduce((sum, lift) => sum + (best[lift] ?? 0), 0) : null;

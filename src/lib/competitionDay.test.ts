@@ -1,7 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { attemptOrderWarning, attemptsFromOpener, meetResult, parseAttempts, resolveAttemptPlan, warmupLadder } from "./competitionDay";
+import { fillSuggestedLoads } from "./blockFinish";
+import type { TemplateWeek } from "./strengthTemplates";
 
 describe("competition day", () => {
+  it("uses Mattis's actual approved kilos, not estimated maxima or failed attempts", () => {
+    const result = meetResult(parseAttempts({ squat: [{ kg: 220, success: true }, { kg: 225, success: false }], bench: [{ kg: 132.5, success: true }], deadlift: [{ kg: 230, success: true }] }));
+    expect(result.best).toEqual({ squat: 220, bench: 132.5, deadlift: 230 });
+    expect(result.total).toBe(582.5);
+  });
+  it("rejects zero, negative, nonfinite and out-of-range kilos and a fourth attempt", () => {
+    expect(meetResult({ squat: [{ kg: 0, success: true }, { kg: -20, success: true }, { kg: 601, success: true }, { kg: 220, success: true }], bench: [{ kg: NaN, success: true }, { kg: Infinity, success: true }] }).best).toEqual({ squat: null, bench: null, deadlift: null });
+  });
+  it("new suggested loads use lower competition baselines without rewriting the input plan", () => {
+    const weeks: TemplateWeek[] = [{ week_index: 1, kind: "working", label: "1", sessions: [{ day_of_week: 1, title: "A", exercises: [
+      { exercise: "Bench press", target_sets: 1, target_reps: 1, target_rpe: 10, intensity_metric: "rpe" },
+      { exercise: "Sumo deadlift", target_sets: 1, target_reps: 1, target_rpe: 10, intensity_metric: "rpe" },
+    ] }] }];
+    const before = fillSuggestedLoads(weeks, [{ exercise: "Bench Press", one_rm_kg: 145 }, { exercise: "Sumo Deadlift", one_rm_kg: 240 }], "sumo");
+    const after = fillSuggestedLoads(weeks, [{ exercise: "Bench Press", one_rm_kg: 132.5 }, { exercise: "Sumo Deadlift", one_rm_kg: 230 }], "sumo");
+    expect(before[0].sessions[0].exercises.map(e => e.target_weight_kg)).toEqual([145, 240]);
+    expect(after[0].sessions[0].exercises.map(e => e.target_weight_kg)).toEqual([132.5, 230]);
+    expect(weeks[0].sessions[0].exercises[0].target_weight_kg).toBeUndefined();
+  });
   it("derives second and third attempt from the opener", () => {
     expect(attemptsFromOpener(145)).toEqual([145, 152.5, 157.5]);
     expect(attemptsFromOpener(202.5)).toEqual([202.5, 212.5, 220]);

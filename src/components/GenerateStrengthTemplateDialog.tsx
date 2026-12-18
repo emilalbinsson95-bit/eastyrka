@@ -397,7 +397,7 @@ export function GenerateStrengthTemplateDialog({
   const savePreferences = useMutation({
     mutationFn: async () => {
       const parsed = generatorSettingsSchema.parse(settings);
-      const { error } = await supabase.from("athlete_generator_preferences").upsert({ athlete_id: athleteId, settings: parsed as unknown as Json, updated_by: coachId, updated_at: new Date().toISOString() });
+      const { error } = await supabase.from("athlete_generator_preferences").upsert({ athlete_id: athleteId, settings: parsed as unknown as NonNullable<Json>, updated_by: coachId, updated_at: new Date().toISOString() });
       if (error) throw error;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["generator-preferences", athleteId] }); toast.success("Coachvalen är sparade för nästa block"); },
@@ -631,11 +631,11 @@ export function GenerateStrengthTemplateDialog({
         const {data: baselineHistory,error:historyError}=await supabase.from("baseline_history").select("exercise,one_rm_kg,recorded_at").eq("athlete_id",athleteId);
         const target=dMinus21(competitionDate);
         const frozen=target<=format(new Date(),"yyyy-MM-dd")&&!historyError?frozenPeakBaseline(competitionDate,Object.fromEntries((historyQuery.data?.baselines??[]).map(b=>[b.exercise,Number(b.one_rm_kg)])),baselineHistory??[]):null;
-        const {error:trackingError}=await supabase.from("taper_followups").insert({mesocycle_id:meso.id,athlete_id:athleteId,competition_date:competitionDate,settings:{...taperSettings,heavyRpe:Math.min(8.5,peakOptions.rpe)} as unknown as Json,openers:Object.fromEntries(Object.entries(chosenOpeners).filter(([,value])=>value!=null)) as Json,flags:(d0Plan?.warnings??[]).map(message=>({id:crypto.randomUUID(),message,decision:"pending"})) as Json,updated_by:coachId,...(frozen&&Object.keys(frozen).length?{frozen_at:target,frozen_baselines:frozen as Json}:{})});
+        const {error:trackingError}=await supabase.from("taper_followups").insert({mesocycle_id:meso.id,athlete_id:athleteId,competition_date:competitionDate,settings:{...taperSettings,heavyRpe:Math.min(8.5,peakOptions.rpe)} as unknown as NonNullable<Json>,openers:Object.fromEntries(Object.entries(chosenOpeners).filter(([,value])=>value!=null)) as NonNullable<Json>,flags:(d0Plan?.warnings??[]).map(message=>({id:crypto.randomUUID(),message,decision:"pending"})) as NonNullable<Json>,updated_by:coachId,...(frozen&&Object.keys(frozen).length?{frozen_at:target,frozen_baselines:frozen as NonNullable<Json>}:{})});
         if(trackingError)toast.error("Passen är skapade, men toppningsuppföljningen kunde inte sparas. Öppna Toppning och spara där.");
         qc.invalidateQueries({queryKey:["peaking-followup",athleteId]});
       }
-      const { error: settingsError } = await supabase.from("athlete_generator_preferences").upsert({ athlete_id: athleteId, settings: generatorSettingsSchema.parse(settings) as unknown as Json, updated_by: coachId, updated_at: new Date().toISOString() });
+      const { error: settingsError } = await supabase.from("athlete_generator_preferences").upsert({ athlete_id: athleteId, settings: generatorSettingsSchema.parse(settings) as unknown as NonNullable<Json>, updated_by: coachId, updated_at: new Date().toISOString() });
       if (settingsError) toast.error("Programmet skapades, men coachvalen kunde inte sparas för nästa block.");
       return meso.id;
     },

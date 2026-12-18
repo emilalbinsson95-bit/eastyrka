@@ -59,7 +59,7 @@ export function SeasonPlanner({ athleteId, coachId, athleteName }: { athleteId: 
       if (!name.trim() || name.trim().length > 100) throw new Error("Ange ett namn på högst 100 tecken.");
       // A prepared peak whose meet moved is out of date until the coach re-plans it.
       const nextBlocks=blocks.map(b=>{ if(b.templateId!=="peak-3w"||!b.mesocycleId) return b; const t=peakTarget(b,competitionDate,secondaries); return t&&blockEnd(b)!==format(addDays(parseISO(t),-1),"yyyy-MM-dd")?{...b,inactive:true}:b; });
-      const row = { name: name.trim(), competition_date: competitionDate || null, competitions: secondaries as unknown as Json, notes, blocks: nextBlocks as unknown as Json, updated_at: new Date().toISOString() };
+      const row = { name: name.trim(), competition_date: competitionDate || null, competitions: secondaries as unknown as NonNullable<Json>, notes, blocks: nextBlocks as unknown as NonNullable<Json>, updated_at: new Date().toISOString() };
       const result = editId
         ? await supabase.from("athlete_season_plans").update(row).eq("id", editId).eq("athlete_id", athleteId).eq("updated_at", editVersion ?? "").select("id").single()
         : await supabase.from("athlete_season_plans").insert({ ...row, athlete_id: athleteId, coach_id: coachId }).select("id").single();
@@ -106,7 +106,7 @@ export function SeasonPlanner({ athleteId, coachId, athleteName }: { athleteId: 
       if (meso.error) throw new Error("Veckan ändrades, men blockets längd kunde inte sparas.");
       const resized = list.map((b, i) => i === index ? { ...b, adjustedWeeks: total } : b);
       const nextBlocks = reflowAfter(resized, index, list);
-      const res = await supabase.from("athlete_season_plans").update({ blocks: nextBlocks as unknown as Json, updated_at: new Date().toISOString() }).eq("id", plan.id).eq("updated_at", plan.updated_at).select("id").single();
+      const res = await supabase.from("athlete_season_plans").update({ blocks: nextBlocks as unknown as NonNullable<Json>, updated_at: new Date().toISOString() }).eq("id", plan.id).eq("updated_at", plan.updated_at).select("id").single();
       if (res.error) throw new Error("Veckan ändrades, men säsongsplanen hade ändrats under tiden. Ladda om sidan.");
       return change;
     },
@@ -130,7 +130,7 @@ export function SeasonPlanner({ athleteId, coachId, athleteName }: { athleteId: 
       toast.error("Utkastet skapades, men blocket ändrades under tiden. Det finns bland atletens träningsblock."); setGenerating(null); return;
     }
     const next = parsed.data.map((b) => b.id === generating.block.id ? { ...b, mesocycleId: mesoId } : b);
-    const result = await supabase.from("athlete_season_plans").update({ blocks: next as unknown as Json, updated_at: new Date().toISOString() }).eq("id", generating.planId).eq("updated_at", data.updated_at).select("id").single();
+    const result = await supabase.from("athlete_season_plans").update({ blocks: next as unknown as NonNullable<Json>, updated_at: new Date().toISOString() }).eq("id", generating.planId).eq("updated_at", data.updated_at).select("id").single();
     if (result.error) toast.error("Utkastet skapades, men kunde inte kopplas till säsongsplanen.");
     qc.invalidateQueries({ queryKey: ["season-plans", athleteId] });
     setGenerating(null);
@@ -158,7 +158,7 @@ export function SeasonPlanner({ athleteId, coachId, athleteName }: { athleteId: 
       if (error || !parsed?.success) { toast.error("Blocket skapades, men kunde inte kopplas till säsongsplanen."); }
       else {
         const next = parsed.data.map((b) => b.id === blockId ? { ...b, mesocycleId: mesoId } : b);
-        const result = await supabase.from("athlete_season_plans").update({ blocks: next as unknown as Json, updated_at: new Date().toISOString() }).eq("id", planId).eq("updated_at", data!.updated_at).select("id").single();
+        const result = await supabase.from("athlete_season_plans").update({ blocks: next as unknown as NonNullable<Json>, updated_at: new Date().toISOString() }).eq("id", planId).eq("updated_at", data!.updated_at).select("id").single();
         if (result.error) toast.error("Blocket skapades, men kunde inte kopplas till säsongsplanen.");
         else toast.success("Blocket är skapat. Skriv passen i programmet.");
       }
@@ -190,7 +190,7 @@ export function SeasonPlanner({ athleteId, coachId, athleteName }: { athleteId: 
           if(!target||!confirm("Arkivera det gamla toppningsprogrammet och förbered ett nytt utkast? Loggar och tidigare program behålls.")) return;
           const start=peakStartDate(target,blockWeeks(b));if(!start) return;
           const next=p.parsedBlocks.success?p.parsedBlocks.data.map(x=>x.id===b.id?{...x,previousMesocycleId:x.mesocycleId,mesocycleId:undefined,inactive:false,startDate:start,endDate:format(addDays(parseISO(target),-1),"yyyy-MM-dd")}:x):[];
-          const result=await supabase.from("athlete_season_plans").update({blocks:next as unknown as Json,updated_at:new Date().toISOString()}).eq("id",p.id).eq("updated_at",p.updated_at).select("id").single();
+          const result=await supabase.from("athlete_season_plans").update({blocks:next as unknown as NonNullable<Json>,updated_at:new Date().toISOString()}).eq("id",p.id).eq("updated_at",p.updated_at).select("id").single();
           if(result.error){toast.error("Säsongsplanen ändrades. Öppna den igen.");return;}
           const archived=await supabase.from("mesocycles").update({status:"archived"}).eq("id",b.mesocycleId??"");if(archived.error){toast.error("Planen kopplades loss men arkivering misslyckades. Kontrollera det gamla programmet.");return;}
           qc.invalidateQueries();const replacement=next.find(x=>x.id===b.id);if(replacement)setGenerating({planId:p.id,block:replacement,competitionDate:target});
